@@ -1,0 +1,5 @@
+{
+  "name": "Zoran's Shooter: Modern Edition",
+  "description": "A WebGL 3D first-person shooter for phone and desktop featuring five sectors, PBR enemies, dynamic lighting, and phone motion controls.",
+  "requestFramePermissions": []
+}
