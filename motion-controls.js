@@ -113,7 +113,7 @@
     const am = hypot3(a);
     const bm = hypot3(b);
     if (am < 1e-8 || bm < 1e-8) return 0;
-    return Math.acos(clamp(dot(a, b) / (am * bm), -1, 1));
+    return Math.atan2(hypot3(cross(a, b)), dot(a, b));
   }
 
   function cross(a, b) {
@@ -192,7 +192,7 @@
     if (!up) return 0;
     const mag = hypot3(up);
     if (mag < 1e-6) return 0;
-    return Math.asin(clamp(up.z / mag, -1, 1));
+    return Math.atan2(up.z, Math.hypot(up.x, up.y));
   }
 
   /**
@@ -292,40 +292,58 @@
     return add(add(scale(v, c), scale(kxv, s)), scale(k, kdv * (1 - c)));
   }
 
+  function slerpGravity(from, to, alpha) {
+    if (!(alpha > 0)) return scale(normalize(from), GRAVITY);
+    if (alpha >= 1) return scale(normalize(to), GRAVITY);
+    const a = normalize(from);
+    const b = normalize(to);
+    const ang = angleBetween(a, b);
+    if (ang < 1e-6) return scale(b, GRAVITY);
+    const axis = cross(a, b);
+    const axisMag = hypot3(axis);
+    let k;
+    if (axisMag < 1e-6) {
+      const orth = Math.abs(a.x) < 0.9
+        ? cross(a, { x: 1, y: 0, z: 0 })
+        : cross(a, { x: 0, y: 1, z: 0 });
+      k = normalize(orth);
+    } else {
+      k = scale(axis, 1 / axisMag);
+    }
+    const step = ang * alpha;
+    const c = Math.cos(step);
+    const s = Math.sin(step);
+    const rotated = add(add(scale(a, c), scale(cross(k, a), s)), scale(k, dot(k, a) * (1 - c)));
+    return scale(normalize(rotated), GRAVITY);
+  }
+
   /**
    * Complementary gravity estimate. `up` and the return value are specific
    * force (points up, magnitude GRAVITY). Gyro carries the tilt instantly.
-   * The accelerometer only nudges it, and a sample whose magnitude is far
-   * from 1 g (a jolt) is ignored.
+   * The accelerometer nudges it along the sphere; samples whose magnitude is
+   * far from 1 g (jolts or fast-turn centripetal acceleration) are rejected,
+   * while angular trust keeps a non-zero floor so a drifted estimate always
+   * re-locks once back near 1 g.
    */
   function stepGravity(up, specific, omega, dt, opts) {
     const tau = (opts && opts.tau) || GRAVITY_TAU;
-    const predicted = rotateWorldVector(up, omega, dt);
+    const predicted = scale(normalize(rotateWorldVector(up, omega, dt)), GRAVITY);
     let trust = 0;
     if (specific) {
       const measuredMag = hypot3(specific);
       if (measuredMag > 1) {
         const magErr = Math.abs(measuredMag - GRAVITY) / GRAVITY;
-        trust = Math.exp(-magErr * magErr * 12);
-        /* A jolt shoves the accelerometer without a matching gyro rate.
-           Ignoring that disagreement keeps the tilt from leaking into yaw. */
-        /* Trust the accelerometer only when it agrees with the gyro.
-           A jolt disagrees without a matching rotation, so it cannot
-           tilt "up" and turn a screen twist into yaw. */
+        const magTrust = Math.exp(-magErr * magErr * 350);
         const ang = angleBetween(predicted, specific);
-        if (ang > 0.12) trust *= Math.exp(-ang * ang * 28);
+        const angTrust = (opts && opts.forceConverge)
+          ? 1
+          : (0.6 + 0.4 * Math.exp(-ang * ang * 8));
+        trust = magTrust * angTrust;
       }
     }
     const alpha = (1 - Math.exp(-(dt > 0 ? dt : 0) / Math.max(0.05, tau))) * trust;
-    const measured = specific || predicted;
-    const blended = {
-      x: predicted.x * (1 - alpha) + measured.x * alpha,
-      y: predicted.y * (1 - alpha) + measured.y * alpha,
-      z: predicted.z * (1 - alpha) + measured.z * alpha
-    };
-    const m = hypot3(blended);
-    if (m < 1e-6) return { x: 0, y: GRAVITY, z: 0 };
-    return scale(blended, GRAVITY / m);
+    if (!specific || alpha <= 0) return predicted;
+    return slerpGravity(predicted, specific, alpha);
   }
 
   function createJoltState() {
@@ -596,15 +614,18 @@
     const FLAT_HOLD = 1.7;
     const FLAT_TOL = 0.03;
     const BIAS_RANGE = 0.22;
+    const MAX_OMEGA = 35;
+    const CENTRIPETAL_ARM = 0.5;
     let units = 'mps2';
     let unitsLocked = false;
     let up = null;
     let bias = { x: 0, y: 0, z: 0 };
     let stillFor = 0;
+    let steady1gFor = 0;
     let lastMs = null;
     let filteredOmega = { x: 0, y: 0, z: 0 };
+    let seedFilteredOmega = false;
     let specificFiltered = null;
-    let linGate = 0;
     let flatAnchor = null;
     let flatFor = 0;
     let convention = RATE_CONVENTIONS[0];
@@ -614,6 +635,7 @@
     });
     let prevMeasured = null;
     let driftState = 'ok';
+    let okFor = 0;
     let calLeft = 0;
     let phantomFor = 0;
     let recalAttempts = 0;
@@ -698,44 +720,75 @@
       };
     }
 
+    function clampOmega(v) {
+      if (!v) return null;
+      const m = hypot3(v);
+      if (!finite(m)) return { x: 0, y: 0, z: 0 };
+      if (m > MAX_OMEGA) return scale(v, MAX_OMEGA / m);
+      return v;
+    }
+
     function considerConvention() {
       if (conventionLocked) return;
       let best = null;
       let second = null;
       for (let i = 0; i < conventionScores.length; i++) {
         const c = conventionScores[i];
-        if (c.w < 0.16) continue;
-        const mean = c.errSum / c.w;
-        const row = { c: c, mean: mean };
-        if (!best || mean < best.mean) {
+        if (c.w < 0.20) continue;
+        const relErr = c.errSum / c.w;
+        const row = { c: c, relErr: relErr };
+        if (!best || relErr < best.relErr) {
           second = best;
           best = row;
-        } else if (!second || mean < second.mean) {
+        } else if (!second || relErr < second.relErr) {
           second = row;
         }
       }
-      if (!best || best.mean > 0.09) return;
-      if (second && best.mean > second.mean * 0.55) return;
+      if (!best || best.relErr > 0.28) return;
+      if (second && best.relErr > second.relErr * 0.55) return;
+      const changed = best.c.id !== convention.id;
       convention = best.c;
       conventionLocked = true;
+      if (changed) {
+        bias = { x: 0, y: 0, z: 0 };
+        filteredOmega = { x: 0, y: 0, z: 0 };
+        flatAnchor = null;
+        flatFor = 0;
+        seedFilteredOmega = true;
+      }
     }
 
     function scoreConvention(rate, measured, dt) {
-      if (!prevMeasured || !(dt > 0) || !measured) {
-        prevMeasured = measured || prevMeasured;
+      if (!rate || !measured || !(dt > 0) || dt > 0.06) {
+        prevMeasured = measured || null;
+        return;
+      }
+      if (!prevMeasured) {
+        prevMeasured = measured;
         return;
       }
       const moved = angleBetween(prevMeasured, measured);
-      if (moved > 0.0015) {
+      if (moved > 0.002 && moved < 0.25) {
+        const errs = new Array(conventionScores.length);
+        let minErr = Infinity;
         for (let i = 0; i < conventionScores.length; i++) {
           const c = conventionScores[i];
           const w = omegaFromRate(rate, c) || { x: 0, y: 0, z: 0 };
           const predicted = rotateWorldVector(prevMeasured, w, dt);
           const err = angleBetween(predicted, measured);
-          c.errSum += err * moved;
-          c.w += moved;
+          errs[i] = err;
+          if (err < minErr) minErr = err;
         }
-        considerConvention();
+        /* Only score frames where at least one gyro convention actually explains
+           the gravity shift much better than zero rotation; linear-accel tilts
+           cannot lock a wrong convention. */
+        if (minErr < moved * 0.45) {
+          for (let i = 0; i < conventionScores.length; i++) {
+            conventionScores[i].errSum += errs[i];
+            conventionScores[i].w += moved;
+          }
+          considerConvention();
+        }
       }
       prevMeasured = measured;
     }
@@ -756,20 +809,23 @@
       while (sensorLog.length && sensorLog[0][0] < cutoff) sensorLog.shift();
     }
 
-    function triggerRecal() {
+    function triggerRecal(currentOmega) {
       if (driftState === 'hold' || driftState === 'calibrating') return;
+      okFor = 0;
+      bias = { x: 0, y: 0, z: 0 };
+      filteredOmega = currentOmega
+        ? { x: currentOmega.x, y: currentOmega.y, z: currentOmega.z }
+        : { x: 0, y: 0, z: 0 };
+      pendingYaw = 0;
+      phantomFor = 0;
       if (recalAttempts >= 1) {
         driftState = 'hold';
-        pendingYaw = 0;
         holdStillFor = 0;
         return;
       }
       recalAttempts += 1;
-      bias = { x: 0, y: 0, z: 0 };
-      pendingYaw = 0;
       calLeft = 1;
       driftState = 'calibrating';
-      phantomFor = 0;
     }
 
     function clearBiasTrack() {
@@ -778,11 +834,13 @@
       yawBody = 0;
       yawGame = 0;
       filteredOmega = { x: 0, y: 0, z: 0 };
-      flatAnchor = { x: 0, y: 0, z: 0 };
+      seedFilteredOmega = true;
+      flatAnchor = null;
       flatFor = 0;
       phantomFor = 0;
       holdStillFor = 0;
       stillFor = 0;
+      okFor = 0;
     }
 
     function beginAutoCal() {
@@ -802,12 +860,22 @@
     function feedSample(sample, nowMs) {
       if (!sample || !finite(nowMs)) return;
       let dt = 0;
+      let gapReset = false;
       if (lastMs != null) {
-        dt = (nowMs - lastMs) / 1000;
-        if (!(dt > 0)) dt = 0;
-        else if (dt > 0.1) dt = 0.1;
+        const rawDt = (nowMs - lastMs) / 1000;
+        if (rawDt > 0.25) {
+          dt = 0;
+          gapReset = true;
+        } else if (rawDt > 0) {
+          dt = rawDt > 0.1 ? 0.1 : rawDt;
+        }
       }
       lastMs = nowMs;
+      if (gapReset) {
+        prevMeasured = null;
+        jolt = createJoltState();
+        filteredAN = 0;
+      }
 
       const platform = sample.platform || platformDefault;
       const screenAngle = finite(sample.screenAngle) ? sample.screenAngle : (getScreenAngle() || 0);
@@ -821,9 +889,15 @@
 
       if (specific) {
         const mag = hypot3(specific);
-        if (mag > GRAVITY * 0.75 && mag < GRAVITY * 1.25) scoreConvention(sample.rotationRate, normalize(specific), dt);
+        if (mag > GRAVITY * 0.90 && mag < GRAVITY * 1.10) {
+          scoreConvention(sample.rotationRate, normalize(specific), dt);
+        } else {
+          prevMeasured = null;
+        }
+      } else {
+        prevMeasured = null;
       }
-      const omegaRaw = omegaFromRate(sample.rotationRate, convention);
+      const omegaRaw = clampOmega(omegaFromRate(sample.rotationRate, convention));
 
       if (!up) {
         if (!specific) return;
@@ -833,14 +907,25 @@
         ready = true;
       }
 
-      if (omegaRaw) filteredOmega = blendVec(filteredOmega, omegaRaw, dt, 0.55);
+      if (omegaRaw) {
+        if (seedFilteredOmega) {
+          filteredOmega = { x: omegaRaw.x, y: omegaRaw.y, z: omegaRaw.z };
+          seedFilteredOmega = false;
+        } else {
+          filteredOmega = blendVec(filteredOmega, omegaRaw, dt, 0.55);
+        }
+      }
       if (specific) specificFiltered = blendVec(specificFiltered, specific, dt, 0.2);
       const linearPreview = specific ? sub(specific, up) : { x: 0, y: 0, z: 0 };
       const linNow = hypot3(linearPreview);
       const linSmooth = specificFiltered ? hypot3(sub(specificFiltered, up)) : linNow;
-      linGate = lowPass(linGate, linNow, dt, 0.05);
       const rawMag = omegaRaw ? hypot3(omegaRaw) : 0;
       const magF = hypot3(filteredOmega);
+      const specificMag = specific ? hypot3(specific) : 0;
+      const near1g = specific ? Math.abs(specificMag - GRAVITY) < GRAVITY * 0.06 : false;
+
+      if (near1g && rawMag < 0.15) steady1gFor += dt;
+      else steady1gFor = 0;
 
       if (!flatAnchor) flatAnchor = { x: filteredOmega.x, y: filteredOmega.y, z: filteredOmega.z };
       if (hypot3(sub(filteredOmega, flatAnchor)) > FLAT_TOL) {
@@ -857,21 +942,28 @@
       let suppressYaw = false;
       if (calLeft > 0) {
         calLeft -= dt;
-        const userTurn = magF > 0.25 && flatFor < 0.4;
+        const userTurn = (rawMag > 0.18 || magF > 0.25) && flatFor < 0.4;
         if (userTurn) calLeft = 0;
-        else if (linSmooth < 1.3) learnTau = 0.28;
+        else if (linSmooth < 1.3 || near1g) learnTau = 0.28;
         suppressYaw = calLeft > 0;
         if (calLeft <= 0 && driftState === 'calibrating') driftState = 'ok';
       } else if (driftState === 'hold') {
         suppressYaw = true;
-        if (rawMag < 0.12 && linSmooth < 0.9) holdStillFor += dt;
-        else holdStillFor = 0;
-        if (holdStillFor > 0.12 && linSmooth < 1.2) learnTau = 0.3;
+        if (rawMag < 0.12 && (linSmooth < 0.9 || (near1g && steady1gFor > 0.15))) {
+          if (holdStillFor === 0 && omegaRaw) {
+            filteredOmega = { x: omegaRaw.x, y: omegaRaw.y, z: omegaRaw.z };
+          }
+          holdStillFor += dt;
+        } else {
+          holdStillFor = 0;
+        }
+        if (holdStillFor > 0.12 && (linSmooth < 1.2 || near1g)) learnTau = 0.3;
         if (holdStillFor >= 1) {
           driftState = 'ok';
           holdStillFor = 0;
           recalAttempts = 0;
           phantomFor = 0;
+          okFor = 0;
           suppressYaw = false;
         }
       } else if (stillFor >= STILL_HOLD) learnTau = BIAS_TAU;
@@ -879,14 +971,28 @@
 
       if (learnTau) learnBias(filteredOmega, dt, learnTau);
 
-      if (driftState === 'ok' && hypot3(bias) > BIAS_RANGE) triggerRecal();
+      if (driftState === 'ok') {
+        okFor += dt;
+        if (okFor >= 5) recalAttempts = 0;
+      } else {
+        okFor = 0;
+      }
+
+      if (driftState === 'ok' && hypot3(bias) > BIAS_RANGE) triggerRecal(omegaRaw);
 
       const omega = omegaRaw ? sub(omegaRaw, bias) : { x: 0, y: 0, z: 0 };
-      if (specific) up = stepGravity(up, specific, omega, dt, { tau: GRAVITY_TAU });
+      const gravOpts = steady1gFor >= 0.35
+        ? { tau: 0.22, forceConverge: true }
+        : { tau: GRAVITY_TAU };
+      if (specific) up = stepGravity(up, specific, omega, dt, gravOpts);
       else up = stepGravity(up, null, omega, dt, { tau: GRAVITY_TAU });
 
       const linear = specific ? sub(specific, up) : { x: 0, y: 0, z: 0 };
-      const aNRaw = linear.z;
+      let aNRaw = linear.z;
+      if (aNRaw > 0 && omegaRaw) {
+        const centripetalZ = (omega.x * omega.x + omega.y * omega.y) * CENTRIPETAL_ARM;
+        aNRaw = Math.max(0, aNRaw - centripetalZ);
+      }
       filteredAN = lowPass(filteredAN, aNRaw, dt, AN_TAU);
       const stepped = stepJolt(jolt, filteredAN, dt, joltParamsForSensitivity(tuning.joltSensitivity, tuning.speedPerMps));
       jolt = stepped.state;
@@ -899,14 +1005,13 @@
 
       yawBody = omegaRaw ? verticalYawRate(omega, up) : 0;
       if (Math.abs(yawBody) < YAW_DEADZONE) yawBody = 0;
-      if (linGate > 3.2) yawBody = 0;
       if (suppressYaw) yawBody = 0;
       yawGame = yawBody * tuning.turnGain;
       if (dt > 0) pendingYaw += yawGame * dt;
 
       if (driftState === 'ok' && Math.abs(yawBody) > 0.035 && rawMag < 0.03 && accelQuiet) phantomFor += dt;
       else phantomFor = Math.max(0, phantomFor - dt * 0.5);
-      if (driftState === 'ok' && phantomFor > 0.6) triggerRecal();
+      if (driftState === 'ok' && phantomFor > 0.6) triggerRecal(omegaRaw);
 
       const mathRoll = screenRollFromUp(up, screenAngle);
       if (mathRoll != null) targetRoll = mathRoll;
@@ -986,11 +1091,12 @@
       up = null;
       bias = { x: 0, y: 0, z: 0 };
       stillFor = 0;
+      steady1gFor = 0;
       lastMs = null;
       pendingYaw = 0;
       filteredOmega = { x: 0, y: 0, z: 0 };
+      seedFilteredOmega = false;
       specificFiltered = null;
-      linGate = 0;
       flatAnchor = null;
       flatFor = 0;
       convention = RATE_CONVENTIONS[0];
@@ -1000,6 +1106,7 @@
       });
       prevMeasured = null;
       driftState = 'ok';
+      okFor = 0;
       calLeft = 0;
       phantomFor = 0;
       recalAttempts = 0;

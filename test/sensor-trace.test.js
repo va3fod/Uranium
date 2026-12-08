@@ -365,3 +365,163 @@ test('sensor log keeps about ten seconds and names the bias and drift state', ()
   const span = parsed.s[parsed.s.length - 1][0] - parsed.s[0][0];
   assert.ok(span > 2 && span < 11);
 });
+
+test('fast body turn with centripetal and tangential acceleration never locks yaw, pulls backward, or mis-locks convention', () => {
+  const ctl = make({ turnGain: 2 });
+  const R = 0.5;
+  const peakDeg = 200;
+  const peakRad = peakDeg * DEG;
+  const ramp = 0.15;
+  const hold = 0.5;
+  let t = 0;
+  const trace = [];
+  function pushSample(omegaRad, alphaRadPerS2) {
+    // Realistic handheld kinematics at arm radius R:
+    // centripetal accel points inward (+Z), tangential accel points sideways (+X).
+    const ac = omegaRad * omegaRad * R;
+    const at = alphaRadPerS2 * R;
+    trace.push({
+      t: t,
+      dt: DT,
+      sample: sample(
+        { x: at, y: G, z: ac },
+        { alpha: 0, beta: omegaRad / DEG, gamma: 0 }
+      )
+    });
+    t += DT;
+  }
+  for (let i = 0; i < Math.round(0.35 / DT); i++) pushSample(0, 0);
+  const rampN = Math.round(ramp / DT);
+  for (let i = 0; i < rampN; i++) {
+    const frac = (i + 1) / rampN;
+    pushSample(peakRad * frac, peakRad / ramp);
+  }
+  const holdN = Math.round(hold / DT);
+  for (let i = 0; i < holdN; i++) pushSample(peakRad, 0);
+  for (let i = 0; i < rampN; i++) {
+    const frac = 1 - (i + 1) / rampN;
+    pushSample(peakRad * frac, -peakRad / ramp);
+  }
+  for (let i = 0; i < Math.round(0.6 / DT); i++) pushSample(0, 0);
+
+  const rows = playLoop(ctl, trace);
+  const turnStartIdx = Math.round((0.35 + ramp) / DT);
+  const turnEndIdx = turnStartIdx + holdN;
+  const yawDuringHold = rows[turnEndIdx].yaw - rows[turnStartIdx].yaw;
+  const expectedHold = peakRad * hold * 2;
+  assert.ok(
+    Math.abs(yawDuringHold - expectedHold) < expectedHold * 0.1,
+    `fast turn yaw stalled: got ${(yawDuringHold / DEG).toFixed(1)}°, expected ${(expectedHold / DEG).toFixed(1)}°`
+  );
+  for (const r of rows) {
+    assert.equal(r.drift, 'ok', `fast turn falsely entered drift state ${r.drift}`);
+    assert.ok(r.velF > -0.1, `centripetal accel triggered false backward pull (velF=${r.velF.toFixed(2)})`);
+    assert.ok(Math.abs(r.pitch) < 4 * DEG, `fast turn dragged pitch to ${(r.pitch / DEG).toFixed(1)}°`);
+    assert.ok(Math.abs(r.roll) < 4 * DEG, `fast turn dragged roll to ${(r.roll / DEG).toFixed(1)}°`);
+  }
+  assert.equal(ctl.getDebug().convention, 'chrome-deg+');
+  const afterCoast = Math.abs(yawDeg(rows, t - 0.5, t));
+  assert.ok(afterCoast < 1 * DEG, `fast turn left ${(afterCoast / DEG).toFixed(2)}° ghost drift`);
+});
+
+test('repeated fast whip turns back and forth keep calibration intact without pausing or drifting', () => {
+  const ctl = make({ turnGain: 3 });
+  const R = 0.45;
+  let t = 0;
+  const trace = [];
+  function push(omegaRad, alphaRad) {
+    trace.push({
+      t: t,
+      dt: DT,
+      sample: sample(
+        { x: alphaRad * R, y: G, z: omegaRad * omegaRad * R },
+        { alpha: 0, beta: omegaRad / DEG, gamma: 0 }
+      )
+    });
+    t += DT;
+  }
+  for (let i = 0; i < 20; i++) push(0, 0);
+  // 4 rapid sinusoidal whip cycles peaking at ±240°/s
+  const amp = 240 * DEG;
+  const freq = 1.6;
+  const whipN = Math.round(2.5 / DT);
+  for (let i = 0; i < whipN; i++) {
+    const phase = 2 * Math.PI * freq * (i * DT);
+    const omega = amp * Math.sin(phase);
+    const alpha = amp * 2 * Math.PI * freq * Math.cos(phase);
+    push(omega, alpha);
+  }
+  for (let i = 0; i < Math.round(1.0 / DT); i++) push(0, 0);
+
+  const rows = playLoop(ctl, trace);
+  for (const r of rows) {
+    assert.equal(r.drift, 'ok', `whip turns triggered ${r.drift}`);
+    assert.ok(Number.isFinite(r.yaw) && Number.isFinite(r.pitch) && Number.isFinite(r.roll));
+  }
+  const restDrift = Math.abs(yawDeg(rows, t - 0.8, t));
+  assert.ok(restDrift < 1.5 * DEG, `whip turns poisoned bias: drifted ${(restDrift / DEG).toFixed(2)}°`);
+});
+
+test('gravity estimate recovers cleanly from 60°, 120°, and 180° orientation errors without deadlocking', () => {
+  for (const deg of [60, 120, 180]) {
+    const rad = deg * DEG;
+    let up = { x: Math.sin(rad) * G, y: Math.cos(rad) * G, z: 0 };
+    const target = { x: 0, y: G, z: 0 };
+    for (let i = 0; i < Math.round(3.0 / DT); i++) {
+      up = Z.stepGravity(up, target, { x: 0, y: 0, z: 0 }, DT);
+    }
+    const errDeg = Math.atan2(Math.hypot(up.x, up.z), up.y) / DEG;
+    assert.ok(errDeg < 2, `stepGravity deadlocked from ${deg}°: still ${errDeg.toFixed(1)}° off after 3s`);
+  }
+});
+
+test('holding still after an out-of-range gyro fault cleanly exits hold pause even if gravity had drifted', () => {
+  const ctl = make();
+  const fault = constantBias(15, 5.5, false);
+  const tiltedUp = { x: Math.sin(35 * DEG) * G, y: Math.cos(35 * DEG) * G, z: 0 };
+  const recovery = rest(tiltedUp, 2.5, 5.5);
+  const rows = playLoop(ctl, fault.concat(recovery));
+  assert.equal(rows[fault.length - 1].drift, 'hold');
+  assert.equal(rows[rows.length - 1].drift, 'ok', 'failed to recover from hold pause when held still');
+  const finalRollDeg = Math.abs(rows[rows.length - 1].roll) / DEG;
+  assert.ok(Math.abs(finalRollDeg - 35) < 4, `roll did not re-level after hold recovery (got ${finalRollDeg.toFixed(1)}°)`);
+});
+
+test('turning immediately after deploy auto-cal does not bake the turn into gyro bias', () => {
+  const ctl = make();
+  ctl.beginAutoCal();
+  const trace = [].concat(
+    frames(0.6, 0, function () {
+      return sample(UP, { alpha: 0, beta: 25, gamma: 0 });
+    }),
+    rest(UP, 1.5, 0.6)
+  );
+  const rows = playLoop(ctl, trace);
+  const after = Math.abs(yawDeg(rows, 0.65, 2.1));
+  assert.ok(after < 2 * DEG, `turn during deploy auto-cal caused ${(after / DEG).toFixed(2)}° reverse drift`);
+});
+
+test('numerical guards survive NaN samples, extreme gyro spikes, and long pause gaps', () => {
+  const ctl = make();
+  const trace = [].concat(
+    rest(UP, 0.3, 0),
+    [{
+      t: 0.32,
+      dt: DT,
+      sample: sample({ x: NaN, y: Infinity, z: -Infinity }, { alpha: NaN, beta: 999999, gamma: undefined })
+    }],
+    [{
+      t: 0.34,
+      dt: DT,
+      sample: sample(UP, { alpha: 0, beta: 50000, gamma: 0 })
+    }],
+    // Simulate a 5-second pause gap
+    rest(UP, 0.5, 5.34)
+  );
+  const rows = playLoop(ctl, trace);
+  const last = rows[rows.length - 1];
+  assert.ok(Number.isFinite(last.yaw) && Number.isFinite(last.pitch) && Number.isFinite(last.roll));
+  assert.ok(Number.isFinite(last.velF));
+  assert.equal(last.drift, 'ok');
+});
+
