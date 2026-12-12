@@ -3,30 +3,42 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<title>Zoran's Shooter: Modern Edition V3.1</title>
+<title>Ares-9: Mars Mission</title>
+<meta name="description" content="A 3-level WebGL 3D sci-fi mystery FPS set on Mars Outpost Ares-9, featuring espionage intel logs, moral dilemmas with a hidden third way, PBR visuals, and glide phone motion controls.">
+<meta property="og:title" content="Ares-9: Mars Mission">
+<meta property="og:description" content="A 3-level WebGL 3D sci-fi mystery FPS set on Mars Outpost Ares-9, featuring espionage intel logs, moral dilemmas with a hidden third way, PBR visuals, and glide phone motion controls.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;600;700&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <style>
 :root {
-  --bg: #070b12;
-  --panel: rgba(10, 16, 28, 0.88);
-  --border: rgba(86, 180, 255, 0.28);
-  --accent: #38bdf8;
-  --accent2: #f97316;
+  --bg: #0c0807;
+  --panel: rgba(20, 13, 11, 0.94);
+  --panel-soft: rgba(16, 10, 9, 0.86);
+  --border: rgba(232, 106, 51, 0.34);
+  --border-teal: rgba(45, 212, 191, 0.48);
+  --accent: #e86a33;
+  --accent2: #f59e0b;
+  --teal: #2dd4bf;
   --danger: #ef4444;
   --ok: #22c55e;
-  --text: #f1f5f9;
-  --muted: #94a3b8;
+  --text: #f8efe8;
+  --muted: #b8a496;
+  --font-display: "Chakra Petch", system-ui, sans-serif;
+  --font-body: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html, body {
   margin: 0; padding: 0; width: 100%; height: 100%;
   overflow: hidden; background: var(--bg); color: var(--text);
-  font-family: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-family: var(--font-body);
   user-select: none; -webkit-user-select: none; touch-action: none;
 }
 #viewport {
   position: fixed; inset: 0; width: 100%; height: 100%;
-  overflow: hidden; background: #05080f;
+  overflow: hidden; background: #140b09;
 }
 #viewport canvas {
   display: block; width: 100%; height: 100%; cursor: crosshair;
@@ -45,14 +57,14 @@ html, body {
   width: 28px; height: 28px; pointer-events: none; z-index: 8;
 }
 #crosshair::before, #crosshair::after {
-  content: ""; position: absolute; background: rgba(255,255,255,0.88);
-  box-shadow: 0 0 6px rgba(56,189,248,0.8);
+  content: ""; position: absolute; background: rgba(255, 240, 228, 0.9);
+  box-shadow: 0 0 6px rgba(232, 106, 51, 0.7);
 }
 #crosshair::before { left: 13px; top: 4px; width: 2px; height: 20px; }
 #crosshair::after { top: 13px; left: 4px; height: 2px; width: 20px; }
 #crosshair .dot {
   position: absolute; left: 12px; top: 12px; width: 4px; height: 4px;
-  border-radius: 50%; background: #38bdf8;
+  border-radius: 50%; background: var(--teal);
 }
 #crosshair.hit::before, #crosshair.hit::after {
   background: #ff4444; box-shadow: 0 0 10px #ff2222;
@@ -72,98 +84,123 @@ html, body {
   display: flex; flex-direction: column; gap: 6px; align-items: flex-start;
 }
 #minimap-wrap {
-  background: rgba(8, 13, 24, 0.78);
+  background: var(--panel-soft);
   border: 1px solid var(--border);
-  border-radius: 12px; padding: 6px;
-  backdrop-filter: blur(8px);
-  box-shadow: 0 8px 24px rgba(0,0,0,0.4);
+  border-radius: 8px; padding: 5px;
+  box-shadow: 0 8px 24px rgba(0,0,0,0.45);
 }
-#minimap { display: block; width: 132px; height: 132px; border-radius: 6px; }
-.hud-pill {
-  background: rgba(8, 13, 24, 0.78);
-  border: 1px solid var(--border);
-  border-radius: 10px; padding: 5px 10px;
-  font-size: 11.5px; font-weight: 700; letter-spacing: 0.4px;
-  backdrop-filter: blur(8px);
-  display: inline-flex; align-items: center; gap: 7px;
+#minimap { display: block; width: 132px; height: 132px; border-radius: 4px; }
+.hud-telemetry {
+  background: var(--panel-soft);
+  border-left: 2px solid var(--accent);
+  border-radius: 4px; padding: 5px 10px;
+  font-family: var(--font-mono);
+  font-size: 11px; font-weight: 700; letter-spacing: 0.4px;
+  font-variant-numeric: tabular-nums;
+  display: inline-flex; align-items: center; gap: 8px;
 }
+.hud-sep { color: rgba(232, 106, 51, 0.45); }
+#hud-intel { color: var(--teal); }
 .hud-top-right {
   display: flex; align-items: center; gap: 6px; pointer-events: auto; flex-wrap: wrap; justify-content: flex-end;
 }
 .hud-btn {
-  background: rgba(12, 20, 34, 0.84);
+  background: var(--panel-soft);
   border: 1px solid var(--border);
-  color: var(--text); border-radius: 9px;
-  padding: 7px 10px; font-size: 11.5px; font-weight: 700;
-  cursor: pointer; backdrop-filter: blur(8px);
-  transition: border-color 0.15s, background 0.15s;
+  color: var(--text); border-radius: 6px;
+  padding: 7px 10px; font-family: var(--font-display);
+  font-size: 11.5px; font-weight: 700; letter-spacing: 0.6px;
+  cursor: pointer; transition: border-color 0.15s, background 0.15s;
 }
-.hud-btn:hover { border-color: var(--accent); background: rgba(24, 42, 68, 0.9); }
+.hud-btn:hover { border-color: var(--accent2); background: rgba(48, 26, 18, 0.94); }
 .hud-btn.active {
-  border-color: #22c55e; background: rgba(22, 163, 74, 0.28); color: #dcfce7;
+  border-color: var(--teal); background: rgba(20, 72, 68, 0.86); color: #ccfbf1;
 }
 
 /* Boss Bar */
 #boss-bar-wrap {
   position: fixed; top: 18px; left: 50%; transform: translateX(-50%);
-  width: min(420px, 60vw); z-index: 11; pointer-events: none;
-  background: rgba(16, 8, 12, 0.85); border: 1px solid rgba(239, 68, 68, 0.55);
-  border-radius: 10px; padding: 8px 12px; backdrop-filter: blur(8px);
+  width: min(420px, 62vw); z-index: 11; pointer-events: none;
+  background: rgba(24, 10, 8, 0.92); border: 1px solid rgba(239, 68, 68, 0.65);
+  border-radius: 8px; padding: 8px 12px;
 }
 #boss-label {
-  font-size: 11px; font-weight: 800; letter-spacing: 1.4px;
+  font-family: var(--font-display);
+  font-size: 11.5px; font-weight: 700; letter-spacing: 1.4px;
   color: #fca5a5; text-transform: uppercase; margin-bottom: 5px;
-  display: flex; justify-content: space-between;
+  display: flex; justify-content: space-between; font-variant-numeric: tabular-nums;
 }
 .bar-track {
-  width: 100%; height: 9px; border-radius: 999px;
+  width: 100%; height: 8px; border-radius: 3px;
   background: rgba(255,255,255,0.1); overflow: hidden;
 }
 .bar-fill {
-  height: 100%; border-radius: 999px; transition: width 0.12s ease-out;
+  height: 100%; border-radius: 3px; transition: width 0.12s ease-out;
 }
-#boss-fill { background: linear-gradient(90deg, #dc2626, #f97316); width: 100%; }
+#boss-fill { background: linear-gradient(90deg, #b91c1c, #f97316); width: 100%; }
 
 /* Prompts & Toasts */
 #interact-prompt {
   position: fixed; left: 50%; top: calc(50% + 28px); transform: translateX(-50%);
-  background: rgba(8, 16, 30, 0.88); border: 1px solid var(--accent);
-  color: #e0f2fe; padding: 7px 14px; border-radius: 999px;
-  font-size: 13px; font-weight: 700; letter-spacing: 0.3px;
+  background: rgba(18, 12, 10, 0.92); border: 1px solid var(--teal);
+  color: #ccfbf1; padding: 7px 14px; border-radius: 6px;
+  font-family: var(--font-display); font-size: 13px; font-weight: 700; letter-spacing: 0.4px;
   pointer-events: none; z-index: 12;
-  box-shadow: 0 0 18px rgba(56,189,248,0.3);
-  max-width: min(420px, 70vw); text-align: center;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.55);
+  max-width: min(440px, 76vw); text-align: center;
 }
 #toast {
   position: fixed; left: 50%; top: 76px; transform: translateX(-50%);
-  background: rgba(12, 22, 38, 0.94); border: 1px solid rgba(249,115,22,0.65);
-  color: #ffedd5; padding: 8px 16px; border-radius: 10px;
+  background: rgba(24, 14, 10, 0.95); border: 1px solid var(--accent2);
+  color: #ffedd5; padding: 8px 16px; border-radius: 6px;
   font-size: 13px; font-weight: 600; pointer-events: none; z-index: 25;
   opacity: 0; transition: opacity 0.25s; text-align: center; max-width: 88vw;
 }
 #toast.show { opacity: 1; }
 
-/* Level Intro Banner */
+/* Level Intro Story Overlay — stays on screen until tapped/clicked to advance & clear */
 #intro-banner {
-  position: fixed; left: 50%; top: 22%; transform: translateX(-50%);
-  text-align: center; pointer-events: none; z-index: 14;
-  max-width: min(560px, 90vw); transition: opacity 0.6s;
+  position: fixed; inset: 0; z-index: 28;
+  display: flex; align-items: center; justify-content: center;
+  padding: 18px; background: rgba(10, 6, 5, 0.56);
+  pointer-events: auto; cursor: pointer; touch-action: manipulation;
+}
+.intro-card {
+  width: min(560px, 92vw);
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-top: 3px solid var(--accent);
+  border-radius: 10px;
+  padding: 20px 22px 16px;
+  text-align: left;
+  box-shadow: 0 22px 60px rgba(0,0,0,0.72);
 }
 #intro-sub {
-  font-size: 12px; font-weight: 800; letter-spacing: 2.5px;
-  color: var(--accent); text-transform: uppercase;
-  text-shadow: 0 2px 10px rgba(0,0,0,0.9);
+  font-family: var(--font-mono); font-size: 11px; font-weight: 700; letter-spacing: 2px;
+  color: var(--accent2); text-transform: uppercase;
 }
 #intro-title {
-  font-size: clamp(26px, 4.5vw, 44px); font-weight: 900; letter-spacing: 1px;
-  margin: 4px 0; color: #fff;
-  text-shadow: 0 4px 20px rgba(0,0,0,0.95);
+  font-family: var(--font-display); font-size: clamp(24px, 4.5vw, 36px); font-weight: 700; letter-spacing: 1px;
+  margin: 4px 0 12px; color: #fff7ed;
 }
 #intro-desc {
-  font-size: 14px; color: #cbd5e1;
-  background: rgba(7, 11, 20, 0.72); border: 1px solid var(--border);
-  border-radius: 10px; padding: 8px 14px; display: inline-block;
-  backdrop-filter: blur(6px);
+  font-size: 14.5px; color: #f5e9df; line-height: 1.58;
+  background: rgba(12, 8, 7, 0.72); border: 1px solid rgba(232, 106, 51, 0.24);
+  border-left: 3px solid var(--accent2);
+  border-radius: 6px; padding: 13px 15px; min-height: 82px;
+}
+.intro-footer {
+  display: flex; justify-content: space-between; align-items: center; gap: 10px;
+  margin-top: 13px; padding-top: 10px;
+  border-top: 1px solid rgba(255,255,255,0.08);
+  font-family: var(--font-mono); font-size: 11px; font-weight: 700;
+}
+#intro-progress { color: var(--muted); letter-spacing: 0.8px; }
+#intro-tap-cue { color: var(--accent2); letter-spacing: 0.7px; }
+#screen-intel { cursor: pointer; touch-action: manipulation; }
+.intel-footer-meta {
+  display: flex; justify-content: space-between; align-items: center; gap: 8px;
+  margin-top: 8px; font-family: var(--font-mono); font-size: 11px; color: var(--muted);
 }
 
 /* HUD Bottom */
@@ -172,50 +209,48 @@ html, body {
   flex-wrap: wrap;
 }
 .vitals-card, .ammo-card {
-  background: rgba(8, 13, 24, 0.8);
+  background: var(--panel-soft);
   border: 1px solid var(--border);
-  border-radius: 14px; padding: 9px 13px;
-  backdrop-filter: blur(10px);
-  box-shadow: 0 8px 28px rgba(0,0,0,0.45);
-  min-width: 192px;
+  border-radius: 8px; padding: 9px 13px;
+  box-shadow: 0 8px 28px rgba(0,0,0,0.5);
+  min-width: 192px; font-variant-numeric: tabular-nums;
 }
 .vital-row {
   display: flex; align-items: center; gap: 8px; margin-bottom: 6px;
 }
 .vital-row:last-child { margin-bottom: 0; }
-.vital-label { font-size: 10.5px; font-weight: 800; width: 40px; color: var(--muted); }
-.vital-val { font-size: 15px; font-weight: 800; width: 34px; text-align: right; }
-#hp-fill { background: linear-gradient(90deg, #ef4444, #22c55e); }
-#ar-fill { background: linear-gradient(90deg, #2563eb, #38bdf8); }
+.vital-label { font-family: var(--font-mono); font-size: 10px; font-weight: 700; width: 42px; color: var(--muted); }
+.vital-val { font-family: var(--font-mono); font-size: 14px; font-weight: 700; width: 34px; text-align: right; }
+#hp-fill { background: linear-gradient(90deg, #dc2626, #22c55e); }
+#ar-fill { background: linear-gradient(90deg, #0d9488, #2dd4bf); }
 
 .weapon-strip {
   display: flex; gap: 5px; pointer-events: auto;
-  background: rgba(8, 13, 24, 0.76);
-  border: 1px solid var(--border); border-radius: 12px; padding: 5px;
-  backdrop-filter: blur(8px);
+  background: var(--panel-soft);
+  border: 1px solid var(--border); border-radius: 8px; padding: 5px;
 }
 .w-slot {
-  padding: 6px 9px; border-radius: 8px; border: 1px solid transparent;
-  background: rgba(255,255,255,0.04); color: var(--muted);
-  font-size: 11px; font-weight: 700; cursor: pointer;
-  display: flex; flex-direction: column; align-items: center; min-width: 52px;
+  padding: 6px 9px; border-radius: 5px; border: 1px solid transparent;
+  background: rgba(255,255,255,0.035); color: var(--muted);
+  font-family: var(--font-display); font-size: 11px; font-weight: 700; cursor: pointer;
+  display: flex; flex-direction: column; align-items: center; min-width: 54px;
   transition: all 0.14s;
 }
 .w-slot.owned { color: var(--text); }
 .w-slot.active {
-  background: rgba(56, 189, 248, 0.22); border-color: var(--accent);
-  color: #fff; box-shadow: 0 0 12px rgba(56,189,248,0.28);
+  background: rgba(232, 106, 51, 0.24); border-color: var(--accent);
+  color: #fff;
 }
-.w-slot.locked { opacity: 0.32; cursor: not-allowed; }
-.w-slot small { font-size: 9px; opacity: 0.75; }
+.w-slot.locked { opacity: 0.3; cursor: not-allowed; }
+.w-slot small { font-family: var(--font-body); font-size: 9px; opacity: 0.8; }
 
 .ammo-card { text-align: right; min-width: 175px; }
-#weapon-name { font-size: 11.5px; font-weight: 800; color: var(--accent); text-transform: uppercase; letter-spacing: 0.8px; }
-#ammo-count { font-size: 26px; font-weight: 900; line-height: 1.1; margin: 2px 0; }
+#weapon-name { font-family: var(--font-display); font-size: 11.5px; font-weight: 700; color: var(--accent2); text-transform: uppercase; letter-spacing: 0.9px; }
+#ammo-count { font-family: var(--font-mono); font-size: 25px; font-weight: 700; line-height: 1.1; margin: 2px 0; }
 .keys-row { display: flex; justify-content: flex-end; gap: 6px; margin-top: 4px; }
 .key-badge {
-  width: 22px; height: 14px; border-radius: 4px;
-  border: 1px solid rgba(255,255,255,0.2); opacity: 0.2;
+  width: 22px; height: 13px; border-radius: 3px;
+  border: 1px solid rgba(255,255,255,0.22); opacity: 0.2;
   transition: all 0.2s;
 }
 .key-badge.has { opacity: 1; box-shadow: 0 0 10px currentColor; }
@@ -229,15 +264,15 @@ html, body {
 }
 .t-action {
   position: absolute; pointer-events: auto; touch-action: none;
-  border-radius: 50%; border: 2px solid rgba(255,255,255,0.38);
-  background: rgba(15, 23, 42, 0.62); color: #fff;
-  font-weight: 800; font-size: 13px; display: flex; align-items: center; justify-content: center;
-  backdrop-filter: blur(6px);
-  box-shadow: 0 6px 20px rgba(0,0,0,0.45);
+  border-radius: 50%; border: 2px solid rgba(255,235,220,0.42);
+  background: rgba(24, 15, 12, 0.78); color: #fff;
+  font-family: var(--font-display); font-weight: 700; font-size: 13px;
+  display: flex; align-items: center; justify-content: center;
+  box-shadow: 0 6px 20px rgba(0,0,0,0.48);
 }
 .t-action:active { transform: scale(0.94); }
-#t-fire { right: 20px; bottom: 112px; width: 88px; height: 88px; background: rgba(239,68,68,0.56); border-color: #fca5a5; font-size: 15px; }
-#t-use { left: 20px; bottom: 118px; width: 72px; height: 72px; background: rgba(14,165,233,0.42); border-color: #7dd3fc; }
+#t-fire { right: 20px; bottom: 112px; width: 88px; height: 88px; background: rgba(220,38,38,0.72); border-color: #fca5a5; font-size: 15px; }
+#t-use { left: 20px; bottom: 118px; width: 72px; height: 72px; background: rgba(13,148,136,0.68); border-color: #5eead4; }
 #t-nextw { left: 104px; bottom: 124px; width: 58px; height: 58px; font-size: 11px; }
 
 /* Optional forward/back. Small, and only when the setting is on. */
@@ -250,15 +285,14 @@ html, body {
 #move-pad.hidden { display: none; }
 .move-btn {
   pointer-events: auto; touch-action: none;
-  width: 54px; height: 34px; border-radius: 9px;
-  border: 1px solid rgba(125, 211, 252, 0.7);
-  background: rgba(8, 15, 28, 0.82); color: #e0f2fe;
-  font-size: 10px; font-weight: 800; letter-spacing: 0.3px;
+  width: 54px; height: 34px; border-radius: 6px;
+  border: 1px solid var(--border-teal);
+  background: rgba(16, 12, 10, 0.88); color: #ccfbf1;
+  font-family: var(--font-display); font-size: 10.5px; font-weight: 700; letter-spacing: 0.4px;
 }
-.move-btn:active { transform: scale(0.96); background: rgba(14, 165, 233, 0.45); }
+.move-btn:active { transform: scale(0.96); background: rgba(13, 148, 136, 0.55); }
 
-/* Motion readout. Collapsed to a small pill so it stays off the crosshair.
-   Portrait sits in the gap between WPN and FIRE. Landscape sits on the bottom edge. */
+/* Motion readout. Collapsed to a small toggle so it stays off the crosshair. */
 #imu-dock {
   position: fixed; left: 50%; transform: translateX(-50%);
   z-index: 16; pointer-events: none;
@@ -266,76 +300,75 @@ html, body {
   max-width: calc(100vw - 24px);
 }
 #imu-dock.collapsed { bottom: calc(136px + env(safe-area-inset-bottom)); }
-/* The gap between WPN and FIRE is 27px right of center, on every width. */
 @media (orientation: portrait) {
   #imu-dock.collapsed { left: calc(50% + 27px); }
 }
 #imu-pill {
   pointer-events: auto;
-  background: rgba(8, 15, 28, 0.84); border: 1px solid rgba(34,197,94,0.5);
-  border-radius: 999px; padding: 5px 8px;
+  background: rgba(18, 12, 10, 0.9); border: 1px solid var(--border-teal);
+  border-radius: 8px; padding: 5px 8px;
   display: flex; align-items: center; justify-content: center; gap: 6px;
-  backdrop-filter: blur(8px); font-size: 11px; font-weight: 700; color: #bbf7d0;
-  flex-wrap: wrap; row-gap: 6px;
+  font-family: var(--font-mono); font-size: 11px; font-weight: 700; color: #ccfbf1;
+  flex-wrap: wrap; row-gap: 6px; font-variant-numeric: tabular-nums;
 }
 #imu-dock.collapsed #imu-pill {
   background: transparent; border-color: transparent; padding: 0;
-  box-shadow: none; backdrop-filter: none; gap: 0;
+  box-shadow: none; gap: 0;
 }
 #imu-dock.collapsed #imu-pill > :not(#btn-motion-toggle) { display: none; }
 #imu-meter {
-  width: 36px; height: 8px; border-radius: 999px;
+  width: 36px; height: 8px; border-radius: 3px;
   background: rgba(255,255,255,0.12); position: relative; overflow: hidden; flex: 0 0 auto;
 }
-#imu-spd-txt { min-width: 52px; }
-#imu-trn-txt { min-width: 50px; color: #7dd3fc; }
+#imu-spd-txt { min-width: 56px; }
+#imu-trn-txt { min-width: 52px; color: #fdba74; }
 #imu-bar {
   position: absolute; top: 0; bottom: 0; left: 50%; width: 0%;
-  background: #38bdf8; transition: width 0.06s, left 0.06s;
+  background: var(--teal); transition: width 0.06s, left 0.06s;
 }
 #imu-pill button {
-  background: rgba(56,189,248,0.22); border: 1px solid rgba(56,189,248,0.45);
-  color: #e0f2fe; border-radius: 999px; padding: 4px 8px; font-size: 10px; font-weight: 800; cursor: pointer;
+  background: rgba(232, 106, 51, 0.24); border: 1px solid rgba(232, 106, 51, 0.55);
+  color: #ffedd5; border-radius: 5px; padding: 4px 8px;
+  font-family: var(--font-display); font-size: 10px; font-weight: 700; cursor: pointer;
 }
 #btn-motion-toggle {
-  background: rgba(8, 15, 28, 0.9); border: 1px solid rgba(34,197,94,0.65);
-  color: #bbf7d0; padding: 6px 10px; letter-spacing: 0.4px;
+  background: rgba(16, 12, 10, 0.92); border: 1px solid var(--border-teal);
+  color: #ccfbf1; padding: 6px 10px; letter-spacing: 0.6px;
 }
 #imu-pill button.active {
-  background: rgba(34, 197, 94, 0.35); border-color: #4ade80; color: #dcfce7;
+  background: rgba(13, 148, 136, 0.42); border-color: var(--teal); color: #ccfbf1;
 }
 #sensor-debug {
   position: fixed; left: 8px; top: 188px; z-index: 17;
-  width: min(200px, 26vw);
-  max-height: min(220px, 32vh);
+  width: min(210px, 28vw);
+  max-height: min(225px, 34vh);
   overflow: hidden;
-  background: rgba(6, 10, 18, 0.9);
-  border: 1px solid rgba(125, 211, 252, 0.45);
-  border-radius: 10px; padding: 8px 10px;
-  font: 11px/1.35 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  color: #e2e8f0; pointer-events: none; white-space: pre-wrap;
+  background: rgba(12, 8, 7, 0.94);
+  border: 1px solid var(--border-teal);
+  border-radius: 6px; padding: 8px 10px;
+  font: 10.5px/1.35 var(--font-mono);
+  color: #e8ddd5; pointer-events: none; white-space: pre-wrap;
 }
 #sensor-debug pre {
   margin: 0; font: inherit; white-space: pre-wrap;
 }
 #btn-sensor-log {
   pointer-events: auto; display: block; width: 100%;
-  margin: 0 0 6px; padding: 4px 6px; border-radius: 8px;
-  border: 1px solid rgba(125, 211, 252, 0.55);
-  background: rgba(14, 165, 233, 0.22); color: #e0f2fe;
-  font: 700 10px/1.2 inherit; cursor: pointer;
+  margin: 0 0 6px; padding: 4px 6px; border-radius: 5px;
+  border: 1px solid var(--border-teal);
+  background: rgba(13, 148, 136, 0.25); color: #ccfbf1;
+  font: 700 10px/1.2 var(--font-display); cursor: pointer;
 }
 @media (orientation: landscape) {
-  /* Sit just above the weapon strip, still below FIRE / USE and the crosshair. */
   #imu-dock, #imu-dock.collapsed {
     left: 50%;
     bottom: calc(64px + env(safe-area-inset-bottom));
   }
-  #imu-pill { max-width: min(480px, calc(100vw - 420px)); flex-wrap: wrap; justify-content: center; }
+  #imu-pill { max-width: min(490px, calc(100vw - 420px)); flex-wrap: wrap; justify-content: center; }
   #sensor-debug {
     top: 8px;
     left: 168px;
-    width: min(200px, calc(50vw - 230px));
+    width: min(205px, calc(50vw - 230px));
     max-height: 148px;
   }
   #move-pad {
@@ -350,31 +383,31 @@ html, body {
 }
 #cal-hint {
   top: calc(68px + env(safe-area-inset-top));
-  background: rgba(8, 15, 28, 0.9);
-  border: 1px solid rgba(125, 211, 252, 0.55);
-  color: #e0f2fe; border-radius: 999px;
-  padding: 6px 12px; font-size: 12px; font-weight: 800;
+  background: rgba(18, 12, 10, 0.94);
+  border: 1px solid var(--border-teal);
+  color: #ccfbf1; border-radius: 6px;
+  padding: 6px 12px; font-family: var(--font-display); font-size: 12px; font-weight: 700;
 }
 #recal-prompt {
   top: calc(210px + env(safe-area-inset-top));
   width: min(320px, calc(100vw - 32px));
-  background: rgba(8, 15, 28, 0.94);
-  border: 1px solid rgba(251, 191, 36, 0.75);
-  color: #fef3c7; border-radius: 14px;
-  padding: 10px 14px; font-size: 13px; font-weight: 700; line-height: 1.35;
+  background: rgba(20, 12, 10, 0.96);
+  border: 1px solid var(--accent2);
+  color: #fef3c7; border-radius: 8px;
+  padding: 10px 14px; font-size: 13px; font-weight: 600; line-height: 1.35;
 }
-#recal-prompt strong { display: block; font-size: 14px; margin-bottom: 2px; }
+#recal-prompt strong { display: block; font-family: var(--font-display); font-size: 14px; margin-bottom: 2px; }
 @media (orientation: landscape) {
   #recal-prompt { top: calc(58px + env(safe-area-inset-top)); }
 }
 .version-tag {
   display: inline-block; margin: 2px 0 0;
-  font-size: 12px; font-weight: 800; letter-spacing: 2.4px; color: var(--accent);
+  font-family: var(--font-mono); font-size: 11.5px; font-weight: 700; letter-spacing: 2.2px; color: var(--accent2);
 }
 .https-warning {
   margin: 8px 0 0; font-size: 12.5px; line-height: 1.45; color: #fdba74;
-  background: rgba(249, 115, 22, 0.12); border: 1px solid rgba(249, 115, 22, 0.45);
-  border-radius: 10px; padding: 8px 10px; text-align: left;
+  background: rgba(232, 106, 51, 0.14); border: 1px solid rgba(232, 106, 51, 0.5);
+  border-radius: 6px; padding: 8px 10px; text-align: left;
 }
 .motion-hint {
   text-align: left; font-size: 12px; line-height: 1.45; color: var(--muted); margin: 2px 0 8px;
@@ -384,58 +417,71 @@ html, body {
 .overlay-screen {
   position: fixed; inset: 0; z-index: 30;
   display: flex; align-items: center; justify-content: center;
-  padding: 16px; background: radial-gradient(circle at center, rgba(6,11,20,0.45), rgba(4,7,14,0.88));
-  backdrop-filter: blur(5px); overflow-y: auto;
+  padding: 16px;
+  background: radial-gradient(circle at center, rgba(36, 16, 10, 0.52), rgba(10, 6, 5, 0.9));
+  overflow-y: auto;
 }
 .card {
   background: var(--panel); border: 1px solid var(--border);
-  border-radius: 18px; padding: 22px 24px; width: 100%; max-width: 550px;
-  box-shadow: 0 20px 60px rgba(0,0,0,0.65), 0 0 36px rgba(56,189,248,0.12);
+  border-radius: 10px; padding: 22px 24px; width: 100%; max-width: 580px;
+  box-shadow: 0 24px 64px rgba(0,0,0,0.75);
   text-align: center; max-height: 92vh; overflow-y: auto;
 }
+.card-wide { max-width: 660px; }
 .brand-kicker {
-  font-size: 11px; font-weight: 800; letter-spacing: 2.5px;
+  font-family: var(--font-mono); font-size: 11px; font-weight: 700; letter-spacing: 2.2px;
   color: var(--accent); text-transform: uppercase; margin-bottom: 4px;
 }
 .title-logo {
-  margin: 0; font-size: clamp(28px, 6vw, 46px); font-weight: 900; line-height: 1.02;
-  letter-spacing: 1px;
-  background: linear-gradient(135deg, #ffffff 10%, #7dd3fc 52%, #fb923c 95%);
+  margin: 0; font-family: var(--font-display); font-size: clamp(28px, 6vw, 44px); font-weight: 700; line-height: 1.04;
+  letter-spacing: 1.4px;
+  background: linear-gradient(135deg, #fff7ed 12%, #f59e0b 52%, #e86a33 95%);
   -webkit-background-clip: text; background-clip: text; color: transparent;
 }
 .subtitle {
-  margin: 8px 0 16px; font-size: 13.5px; color: var(--muted); line-height: 1.45;
+  margin: 8px 0 14px; font-size: 13.5px; color: var(--muted); line-height: 1.5;
 }
-.btn-stack { display: flex; flex-direction: column; gap: 10px; margin-top: 12px; }
-.btn-row { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+.story-premise {
+  text-align: left; margin: 10px 0 12px; padding: 10px 12px;
+  background: rgba(232, 106, 51, 0.08);
+  border-left: 3px solid var(--accent);
+  border-radius: 4px; font-size: 12.5px; line-height: 1.5; color: #eedfd4;
+}
+.btn-stack { display: flex; flex-direction: column; gap: 9px; margin-top: 12px; }
+.btn-row { display: flex; gap: 9px; justify-content: center; flex-wrap: wrap; }
 .btn {
-  padding: 12px 16px; border-radius: 11px; font-size: 13.5px; font-weight: 800;
-  letter-spacing: 0.4px; cursor: pointer; border: 1px solid var(--border);
-  background: rgba(20, 32, 52, 0.85); color: var(--text);
+  padding: 11px 16px; border-radius: 6px; font-family: var(--font-display);
+  font-size: 13.5px; font-weight: 700; letter-spacing: 0.6px; cursor: pointer;
+  border: 1px solid var(--border);
+  background: rgba(34, 21, 16, 0.92); color: var(--text);
   transition: transform 0.1s, border-color 0.15s, background 0.15s;
 }
-.btn:hover { border-color: var(--accent); background: rgba(30, 50, 82, 0.95); }
+.btn:hover { border-color: var(--accent2); background: rgba(54, 30, 22, 0.98); }
 .btn:active { transform: scale(0.98); }
 .btn.primary {
-  background: linear-gradient(135deg, #0284c7, #ea580c);
-  border-color: rgba(255,255,255,0.28); color: #fff;
-  box-shadow: 0 8px 24px rgba(2,132,199,0.32);
+  background: linear-gradient(135deg, #c2410c, #e86a33);
+  border-color: rgba(255, 224, 198, 0.36); color: #fff;
+  box-shadow: 0 8px 24px rgba(194, 65, 12, 0.35);
 }
-.btn.primary:hover { filter: brightness(1.1); }
+.btn.primary:hover { filter: brightness(1.09); }
+.btn.teal {
+  background: linear-gradient(135deg, #0f766e, #14b8a6);
+  border-color: rgba(204, 251, 241, 0.45); color: #042f2e;
+}
 
 .grid-select {
-  display: grid; grid-template-columns: repeat(auto-fit, minmax(106px, 1fr));
-  gap: 7px; margin: 10px 0;
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+  gap: 7px; margin: 8px 0 10px;
 }
 .sel-btn {
-  padding: 8px 9px; border-radius: 10px; border: 1px solid var(--border);
-  background: rgba(15, 23, 42, 0.72); color: var(--muted);
-  font-size: 12px; font-weight: 700; cursor: pointer; text-align: center;
+  padding: 8px 9px; border-radius: 6px; border: 1px solid var(--border);
+  background: rgba(28, 18, 14, 0.86); color: var(--muted);
+  font-family: var(--font-display); font-size: 12px; font-weight: 700; cursor: pointer; text-align: center;
 }
 .sel-btn.active {
-  border-color: var(--accent); background: rgba(56, 189, 248, 0.18); color: #fff;
+  border-color: var(--accent2); background: rgba(232, 106, 51, 0.22); color: #fff7ed;
 }
-.sel-btn small { display: block; font-size: 10px; font-weight: 500; opacity: 0.8; margin-top: 2px; }
+.sel-btn small { display: block; font-family: var(--font-body); font-size: 10px; font-weight: 500; opacity: 0.85; margin-top: 2px; }
 
 .controls-grid {
   display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
@@ -443,79 +489,140 @@ html, body {
 }
 .guide-sec {
   text-align: left; margin: 12px 0; padding: 11px 13px;
-  background: rgba(255,255,255,0.035); border: 1px solid rgba(86,180,255,0.2);
-  border-radius: 12px;
+  background: rgba(255,255,255,0.03); border: 1px solid var(--border);
+  border-radius: 8px;
 }
 .guide-sec h3 {
-  margin: 0 0 7px; font-size: 12px; font-weight: 800; letter-spacing: 1px;
-  color: var(--accent); text-transform: uppercase;
+  margin: 0 0 7px; font-family: var(--font-display); font-size: 12.5px; font-weight: 700; letter-spacing: 1px;
+  color: var(--accent2); text-transform: uppercase;
 }
 .guide-list {
-  margin: 0; padding-left: 16px; font-size: 12.5px; line-height: 1.5; color: #dbeafe;
+  margin: 0; padding-left: 16px; font-size: 12.5px; line-height: 1.5; color: #eedfd4;
 }
 .guide-list li { margin-bottom: 5px; }
 .guide-list li:last-child { margin-bottom: 0; }
 .ctrl-item {
-  background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08);
-  border-radius: 8px; padding: 7px 10px; display: flex; justify-content: space-between; gap: 8px;
+  background: rgba(255,255,255,0.035); border: 1px solid rgba(255,255,255,0.08);
+  border-radius: 5px; padding: 7px 10px; display: flex; justify-content: space-between; gap: 8px;
 }
 .kbd {
-  background: rgba(56,189,248,0.16); color: #bae6fd;
-  border: 1px solid rgba(56,189,248,0.35); border-radius: 5px;
-  padding: 1px 6px; font-weight: 800; font-size: 10.5px; white-space: nowrap;
+  background: rgba(232, 106, 51, 0.2); color: #fed7aa;
+  border: 1px solid rgba(232, 106, 51, 0.42); border-radius: 4px;
+  padding: 1px 6px; font-family: var(--font-mono); font-weight: 700; font-size: 10.5px; white-space: nowrap;
 }
 .opt-row {
   display: flex; align-items: center; justify-content: space-between; gap: 12px;
   margin: 8px 0; font-size: 13px; text-align: left;
-  background: rgba(255,255,255,0.035); padding: 9px 12px; border-radius: 10px;
+  background: rgba(255,255,255,0.035); padding: 9px 12px; border-radius: 6px;
 }
 .stat-grid {
-  display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 14px 0;
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 12px 0;
+  font-variant-numeric: tabular-nums;
 }
 .stat-box {
-  background: rgba(255,255,255,0.04); border: 1px solid var(--border);
-  border-radius: 10px; padding: 10px 8px;
+  background: rgba(255,255,255,0.035); border: 1px solid var(--border);
+  border-radius: 6px; padding: 10px 8px;
 }
-.stat-box .num { font-size: 22px; font-weight: 900; color: var(--accent); }
-.stat-box .lbl { font-size: 11px; color: var(--muted); margin-top: 2px; }
+.stat-box .num { font-family: var(--font-mono); font-size: 20px; font-weight: 700; color: var(--accent2); }
+.stat-box .lbl { font-family: var(--font-mono); font-size: 10px; color: var(--muted); margin-top: 2px; }
 .credit-line {
   margin: 6px 0 0; font-size: 11.5px; line-height: 1.45; color: var(--muted);
 }
 .sector-block {
   text-align: left; margin: 8px 0; padding: 8px 10px;
-  border: 1px solid var(--border); border-radius: 10px;
+  border: 1px solid var(--border); border-radius: 6px;
   background: rgba(255,255,255,0.03);
 }
-.sector-block h3 { margin: 0 0 4px; font-size: 13px; letter-spacing: 0.3px; }
+.sector-block h3 { margin: 0 0 4px; font-family: var(--font-display); font-size: 13px; letter-spacing: 0.4px; }
 .diff-line {
   display: flex; justify-content: space-between; gap: 8px;
-  font-size: 12px; line-height: 1.45; color: var(--muted);
+  font-size: 12px; line-height: 1.45; color: var(--muted); font-variant-numeric: tabular-nums;
 }
 .diff-line b { color: var(--text); font-weight: 700; }
 .stats-head {
-  text-align: left; font-size: 11px; font-weight: 800; letter-spacing: 1px;
-  color: var(--accent); margin: 12px 0 6px;
+  text-align: left; font-family: var(--font-mono); font-size: 11px; font-weight: 700; letter-spacing: 1px;
+  color: var(--accent2); margin: 12px 0 6px;
 }
 .about-lead, .about-made { margin: 8px 0; font-size: 13.5px; color: var(--muted); line-height: 1.45; }
 .about-made { color: var(--text); font-weight: 700; }
 .about-support {
   text-align: left; margin: 12px 0; padding: 12px;
-  border: 1px solid rgba(249, 115, 22, 0.35);
-  background: rgba(249, 115, 22, 0.08);
-  border-radius: 12px;
+  border: 1px solid rgba(245, 158, 11, 0.38);
+  background: rgba(245, 158, 11, 0.08);
+  border-radius: 8px;
 }
-.about-support h3 { margin: 0 0 6px; font-size: 14px; }
+.about-support h3 { margin: 0 0 6px; font-family: var(--font-display); font-size: 14px; }
 .about-support p { margin: 0; font-size: 13px; line-height: 1.45; color: #ffedd5; }
 .support-email-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; }
 .support-email {
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-family: var(--font-mono);
   font-weight: 700; font-size: 13px; color: #ffedd5;
-  background: rgba(0,0,0,0.28); border: 1px solid rgba(249, 115, 22, 0.45);
-  border-radius: 10px; padding: 8px 10px;
+  background: rgba(0,0,0,0.34); border: 1px solid rgba(245, 158, 11, 0.45);
+  border-radius: 6px; padding: 8px 10px;
   user-select: text; -webkit-user-select: text;
 }
 .support-note { margin-top: 8px !important; font-size: 12px !important; color: var(--muted) !important; }
 #stats-confirm { text-align: left; margin: 8px 0; font-size: 13px; color: #fecaca; }
+
+/* Intel Dossier & Trolley Dilemma Modals */
+.intel-meta {
+  display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+  font-family: var(--font-mono); font-size: 11px; color: var(--teal);
+  border-bottom: 1px solid rgba(45, 212, 191, 0.25); padding-bottom: 8px; margin-bottom: 12px;
+}
+.intel-body {
+  text-align: left; font-size: 13.5px; line-height: 1.6; color: #f1e6de;
+}
+.intel-body p { margin: 0 0 10px; }
+.intel-unlock {
+  text-align: left; margin: 12px 0; padding: 10px 12px;
+  background: rgba(20, 184, 166, 0.14); border: 1px solid var(--teal);
+  border-radius: 6px; font-family: var(--font-mono); font-size: 12px; font-weight: 700; color: #99f6e4;
+}
+.dilemma-grid {
+  display: flex; flex-direction: column; gap: 10px; margin: 12px 0; text-align: left;
+}
+.choice-card {
+  width: 100%; text-align: left; cursor: pointer;
+  background: rgba(32, 19, 15, 0.92); border: 1px solid var(--border);
+  border-radius: 8px; padding: 12px 14px; color: var(--text);
+  transition: border-color 0.15s, background 0.15s, transform 0.1s;
+}
+.choice-card:hover { border-color: var(--accent2); background: rgba(48, 26, 18, 0.96); }
+.choice-card:active { transform: scale(0.99); }
+.choice-card.third-way {
+  background: rgba(11, 36, 36, 0.94); border: 1px solid var(--teal);
+}
+.choice-card.third-way:hover { background: rgba(15, 52, 50, 0.98); border-color: #99f6e4; }
+.choice-tag {
+  font-family: var(--font-mono); font-size: 10.5px; font-weight: 700; letter-spacing: 1px;
+  color: var(--accent2); margin-bottom: 3px;
+}
+.choice-card.third-way .choice-tag { color: var(--teal); }
+.choice-title {
+  font-family: var(--font-display); font-size: 16px; font-weight: 700; color: #fff7ed; margin-bottom: 4px;
+}
+.choice-desc { font-size: 12.5px; line-height: 1.48; color: #d8c5b8; margin-bottom: 6px; }
+.choice-reward { font-family: var(--font-mono); font-size: 11px; color: #fdba74; }
+.choice-card.third-way .choice-reward { color: #5eead4; }
+.choice-locked {
+  text-align: left; padding: 11px 13px; border-radius: 8px;
+  border: 1px dashed rgba(45, 212, 191, 0.4); background: rgba(10, 24, 24, 0.65);
+  color: #99d5ce; font-size: 12px; line-height: 1.45;
+}
+.choice-locked strong {
+  display: block; font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.8px;
+  color: var(--teal); margin-bottom: 3px;
+}
+.debrief-log {
+  text-align: left; margin: 10px 0 12px; padding: 10px 12px;
+  border: 1px solid var(--border); border-radius: 6px; background: rgba(255,255,255,0.03);
+  font-size: 12px; line-height: 1.5; color: #e8d8cc;
+}
+.debrief-log div { margin-bottom: 4px; }
+.debrief-log div:last-child { margin-bottom: 0; }
+.debrief-log b { color: var(--accent2); font-family: var(--font-display); }
+.debrief-log .third { color: var(--teal); }
 
 @media (max-width: 680px) {
   #minimap { width: 88px; height: 88px; }
@@ -532,14 +639,20 @@ html, body {
 <div id="crosshair" class="hidden"><div class="dot"></div></div>
 
 <div id="boss-bar-wrap" class="hidden">
-  <div id="boss-label"><span>THE WARLORD</span><span id="boss-hp-text">100%</span></div>
+  <div id="boss-label"><span>THE WARDEN FRAME</span><span id="boss-hp-text">100%</span></div>
   <div class="bar-track"><div id="boss-fill" class="bar-fill"></div></div>
 </div>
 
-<div id="intro-banner" class="hidden">
-  <div id="intro-sub">SECTOR 01</div>
-  <div id="intro-title">OUTPOST GATE</div>
-  <div id="intro-desc">The relay outpost went silent at dawn.</div>
+<div id="intro-banner" class="hidden" role="button" tabindex="0" aria-label="Story briefing. Tap anywhere to continue.">
+  <div class="intro-card">
+    <div id="intro-sub">SECTOR 01 · ARCADIA PLANITIA</div>
+    <div id="intro-title">REDLINE HAB RING</div>
+    <div id="intro-desc">Ares-9 went silent 18 hours ago.</div>
+    <div class="intro-footer">
+      <span id="intro-progress">BRIEFING 1 / 3</span>
+      <span id="intro-tap-cue">TAP ANYWHERE FOR NEXT ›</span>
+    </div>
+  </div>
 </div>
 
 <div id="interact-prompt" class="hidden">Press [Space] to Interact</div>
@@ -549,11 +662,13 @@ html, body {
   <div class="hud-top">
     <div class="hud-left-stack">
       <div id="minimap-wrap"><canvas id="minimap" width="160" height="160"></canvas></div>
-      <div class="hud-pill">
-        <span id="hud-level">LVL 1/5</span>
-        <span style="color:#475569">|</span>
-        <span id="hud-kills">KILLS 0/0</span>
-        <span style="color:#475569">|</span>
+      <div class="hud-telemetry">
+        <span id="hud-level">SECTOR 1/3</span>
+        <span class="hud-sep">|</span>
+        <span id="hud-kills">HOSTILES 0/0</span>
+        <span class="hud-sep">|</span>
+        <span id="hud-intel">INTEL 0/2</span>
+        <span class="hud-sep">|</span>
         <span id="hud-fps" style="color:#4ade80">60 FPS</span>
       </div>
     </div>
@@ -573,7 +688,7 @@ html, body {
         <span class="vital-val" id="hp-val">100</span>
       </div>
       <div class="vital-row">
-        <span class="vital-label">ARMOR</span>
+        <span class="vital-label">SUIT</span>
         <div class="bar-track" style="flex:1"><div id="ar-fill" class="bar-fill" style="width:25%"></div></div>
         <span class="vital-val" id="ar-val">25</span>
       </div>
@@ -583,7 +698,7 @@ html, body {
 
     <div class="ammo-card">
       <div id="weapon-name">PULSE SIDEARM</div>
-      <div id="ammo-count">60</div>
+      <div id="ammo-count">70</div>
       <div class="keys-row">
         <div class="key-badge key-red" id="key-red" title="Red Keycard"></div>
         <div class="key-badge key-blue" id="key-blue" title="Blue Keycard"></div>
@@ -629,17 +744,19 @@ html, body {
 <!-- TITLE SCREEN -->
 <div id="screen-title" class="overlay-screen">
   <div class="card">
-    <div class="brand-kicker">WEBGL 3D PBR</div>
-    <h1 class="title-logo">ZORAN'S SHOOTER</h1>
-    <div id="game-version" class="version-tag">V3.1</div>
+    <div class="brand-kicker">OUTPOST ARES-9 · 3-SECTOR SCI-FI MYSTERY FPS</div>
+    <h1 class="title-logo">ARES-9: MARS MISSION</h1>
+    <div id="game-version" class="version-tag">V3.2</div>
     <p class="credit-line">Created from Val's ideas (VA3FOD) · built with Gemini and Grok Bot</p>
-    <p class="subtitle">5-sector 3D first-person shooter. On a phone: push the phone away and stop to go forward, pull it in and stop to go backward, turn your body to turn, and tilt to aim. On a computer: mouse to look, left click to fire, right click to move forward, WASD to move, Space to use.</p>
+    <div class="story-premise">
+      Eighteen hours ago, Martian research station <strong>Ares-9</strong> went dark after a garbled distress burst hinting at espionage for an unknown party. You have been dispatched to investigate three escalating sectors—where every relay forces an impossible choice, unless you uncover the hidden third way.
+    </div>
     <p id="https-warning" class="https-warning hidden">Phone motion needs a secure page (HTTPS). Open the GitHub Pages link in the browser. A file saved on the phone cannot use the motion sensors.</p>
 
-    <div style="text-align:left; font-size:11px; font-weight:800; color:var(--accent); letter-spacing:1px; margin-top:6px;">DIFFICULTY</div>
+    <div style="text-align:left; font-family:var(--font-mono); font-size:11px; font-weight:700; color:var(--accent2); letter-spacing:1px; margin-top:6px;">DIFFICULTY</div>
     <div class="grid-select" id="diff-select"></div>
 
-    <div style="text-align:left; font-size:11px; font-weight:800; color:var(--accent); letter-spacing:1px; margin-top:8px;">STARTING LEVEL</div>
+    <div style="text-align:left; font-family:var(--font-mono); font-size:11px; font-weight:700; color:var(--accent2); letter-spacing:1px; margin-top:8px;">MARS SECTOR</div>
     <div class="grid-select" id="level-select"></div>
 
     <div class="btn-stack">
@@ -656,10 +773,67 @@ html, body {
   </div>
 </div>
 
+<!-- INTEL TERMINAL DOSSIER -->
+<div id="screen-intel" class="overlay-screen hidden" style="z-index:34;">
+  <div class="card">
+    <div class="brand-kicker" id="intel-code">LOG // ARES9</div>
+    <h2 id="intel-title" style="margin:4px 0 8px; font-family:var(--font-display); font-size:22px;">ENCRYPTED TRANSMISSION</h2>
+    <div class="intel-meta">
+      <span id="intel-sender">ARES-9 TERMINAL</span>
+      <span id="intel-status">DECRYPTED</span>
+    </div>
+    <div id="intel-body" class="intel-body"></div>
+    <div id="intel-unlock" class="intel-unlock hidden"></div>
+    <div class="intel-footer-meta">
+      <span id="intel-progress">ENTRY 1 / 3</span>
+      <span>TAP ANYWHERE TO ADVANCE</span>
+    </div>
+    <div class="btn-stack">
+      <button class="btn primary" id="btn-close-intel" type="button">NEXT ENTRY ›</button>
+    </div>
+  </div>
+</div>
+
+<!-- TROLLEY PROBLEM MORAL DILEMMA -->
+<div id="screen-dilemma" class="overlay-screen hidden" style="z-index:35;">
+  <div class="card card-wide">
+    <div class="brand-kicker" id="dil-kicker">MORAL PROTOCOL</div>
+    <h2 id="dil-title" style="margin:4px 0 6px; font-family:var(--font-display); font-size:24px;">THE SWITCH</h2>
+    <p id="dil-brief" class="subtitle" style="text-align:left; margin-bottom:10px;"></p>
+    <div class="dilemma-grid">
+      <button type="button" class="choice-card" id="btn-choice-a">
+        <div class="choice-tag" id="ch-a-tag">OPTION A</div>
+        <div class="choice-title" id="ch-a-title"></div>
+        <div class="choice-desc" id="ch-a-desc"></div>
+        <div class="choice-reward" id="ch-a-reward"></div>
+      </button>
+      <button type="button" class="choice-card" id="btn-choice-b">
+        <div class="choice-tag" id="ch-b-tag">OPTION B</div>
+        <div class="choice-title" id="ch-b-title"></div>
+        <div class="choice-desc" id="ch-b-desc"></div>
+        <div class="choice-reward" id="ch-b-reward"></div>
+      </button>
+      <button type="button" class="choice-card third-way hidden" id="btn-choice-c">
+        <div class="choice-tag" id="ch-c-tag">HIDDEN THIRD WAY</div>
+        <div class="choice-title" id="ch-c-title"></div>
+        <div class="choice-desc" id="ch-c-desc"></div>
+        <div class="choice-reward" id="ch-c-reward"></div>
+      </button>
+      <div class="choice-locked hidden" id="choice-c-locked">
+        <strong>HIDDEN THIRD WAY LOCKED</strong>
+        <span id="ch-c-hint"></span>
+      </div>
+    </div>
+    <div class="btn-row" style="margin-top:8px;">
+      <button type="button" class="btn" id="btn-dilemma-back" style="width:100%;">STEP BACK &amp; KEEP SEARCHING SECTOR</button>
+    </div>
+  </div>
+</div>
+
 <div id="screen-motion-denied" class="overlay-screen hidden" style="z-index:40;">
   <div class="card">
     <div class="brand-kicker">PHONE MOTION</div>
-    <h2 style="margin:4px 0 8px; font-size:22px;">Allow motion sensors</h2>
+    <h2 style="margin:4px 0 8px; font-family:var(--font-display); font-size:22px;">Allow motion sensors</h2>
     <p id="motion-denied-text" class="subtitle" style="text-align:left;"></p>
     <div class="btn-stack">
       <button class="btn primary" id="btn-motion-retry" type="button">RETRY</button>
@@ -672,27 +846,27 @@ html, body {
 <div id="screen-settings" class="overlay-screen hidden">
   <div class="card">
     <div class="brand-kicker">SYSTEM CONFIGURATION</div>
-    <h2 style="margin:4px 0 10px; font-size:22px;">Graphics &amp; Motion Controls</h2>
+    <h2 style="margin:4px 0 10px; font-family:var(--font-display); font-size:22px;">Graphics &amp; Motion Controls</h2>
     <div class="opt-row">
       <span>Graphics Quality</span>
       <select id="opt-quality" class="hud-btn">
-        <option value="ultra">Ultra (Full Lighting + Fog)</option>
+        <option value="ultra">Ultra (Full Mars Lighting + Dust)</option>
         <option value="high" selected>High (Balanced 60 FPS)</option>
         <option value="perf">Performance (Max FPS)</option>
       </select>
     </div>
-    <p class="motion-hint">Hold the phone in front of you, portrait or landscape. Push it away and stop to go forward. Pull it toward you and stop to go backward. Turn your body to turn. Tilt the top of the phone to aim. CAL matches your aim to that grip. A computer uses the keyboard and mouse.</p>
+    <p class="motion-hint">Phone motion uses jolts with smooth glide deceleration: push forward to burst ahead (harder push = faster start) and glide smoothly to a stop over a few meters; pull back to slow down or step back; turn your body to turn; tilt to aim.</p>
     <div class="opt-row">
       <span id="lbl-jolt">Jolt sensitivity (1.0)</span>
       <input type="range" id="opt-jolt" min="0.5" max="2.0" step="0.1" value="1">
     </div>
     <div class="opt-row">
-      <span id="lbl-max-speed">Max speed (1.75× walk)</span>
+      <span id="lbl-max-speed">Max glide speed (1.75× walk)</span>
       <input type="range" id="opt-max-speed" min="0.6" max="2.2" step="0.05" value="1.75">
     </div>
     <div class="opt-row">
-      <span id="lbl-glide">Glide time (2.5 s)</span>
-      <input type="range" id="opt-glide" min="0.4" max="4" step="0.1" value="2.5">
+      <span id="lbl-glide">Glide duration (2.5s)</span>
+      <input type="range" id="opt-glide" min="0.5" max="4" step="0.1" value="2.5">
     </div>
     <div class="opt-row">
       <span id="lbl-turn">Turn gain (3.0×)</span>
@@ -740,31 +914,29 @@ html, body {
 <!-- CONTROLS & HOW TO PLAY SCREEN -->
 <div id="screen-controls" class="overlay-screen hidden">
   <div class="card">
-    <div class="brand-kicker">FIELD MANUAL</div>
-    <h2 style="margin:4px 0 6px; font-size:22px;">How to Play &amp; Phone Motion</h2>
+    <div class="brand-kicker">ARES-9 FIELD MANUAL</div>
+    <h2 style="margin:4px 0 6px; font-family:var(--font-display); font-size:22px;">How to Play &amp; Phone Motion</h2>
 
     <div class="guide-sec">
-      <h3>1. Mission Objective</h3>
+      <h3>1. Mars Investigation &amp; The Third Way</h3>
       <ul class="guide-list">
-        <li>Explore all <strong>5 sectors</strong>, eliminate hostiles, and collect <strong>Red, Blue, or Yellow Keycards</strong> to unlock matching blast doors.</li>
-        <li>Grab glowing <strong>Medkits, Armor, Ammo Crates, and Weapons</strong> (Scattergun, Rotary Cannon, Rocket Launcher). Shoot red canisters for splash explosions.</li>
-        <li>Reach the spinning blue <strong>Extraction Portal</strong> and press <strong>USE / Space</strong> to advance (in Sector 5, defeat <strong>The Warlord</strong> first to unseal it).</li>
+        <li>Investigate all <strong>3 sectors of Ares-9</strong>, fight hijacked security frames, and collect <strong>Red, Blue, and Yellow Keycards</strong>.</li>
+        <li>Interact with glowing <strong>Intel Terminals</strong> (amber) and hidden <strong>Encrypted Spy Nodes</strong> (teal on radar) using <strong>Space / USE</strong> to piece together who sabotaged Ares-9.</li>
+        <li>At each sector's <strong>Extraction Relay</strong>, you face a stark trolley-problem choice. Discovering the hidden Spy Node unlocks a clever <strong>Hidden Third Way</strong>—and changes your final campaign ending.</li>
+        <li>In Sector 3, defeat <strong>The Warden Frame</strong> to unseal the Olympus Launch Core.</li>
       </ul>
     </div>
 
     <div class="guide-sec">
-      <h3>2. Phone motion</h3>
+      <h3>2. Phone motion (Jolt &amp; Glide)</h3>
       <ul class="guide-list">
-        <li><strong>Hold the phone in front of you</strong>, screen facing you, in portrait or landscape. Push and pull are along the screen, not along one edge, so the grip can be tilted.</li>
-        <li><strong>Forward:</strong> Give the phone a quick push away from your face, then stop. You take on speed and coast. Friction brings you to a stop on its own. A harder or faster push goes faster, and another push adds more speed.</li>
-        <li><strong>Backward:</strong> Pull the phone toward your face, then stop. You go straight back without turning around. A pull while you are still moving forward slows you or reverses you. The braking stop at the end of a push is not a backward command.</li>
-        <li><strong>Turn:</strong> Turn your whole body left or right. Your real rotation about the vertical, times the turn gain (default <strong>3×</strong>), becomes the view. When you stop turning, the view stops. It does not coast or drift.</li>
-        <li><strong>Aim:</strong> Tilt the top of the phone toward you to aim up, and away from you to aim down, relative to the grip captured at the start. Tap <strong>CAL</strong> if you change how you hold it. <strong>Invert aim</strong> flips that from this default.</li>
-        <li><strong>Level floor:</strong> Roll the phone to portrait, landscape, or anywhere between. The rendered floor stays level with the real floor.</li>
-        <li><strong>MOTION</strong> is a small button near the bottom of the screen. It starts closed so the speed readout stays off the crosshair. Tap it for the speed bar, turn readout, <strong>STOP</strong>, <strong>CAL</strong>, <strong>CTR</strong>, and <strong>DBG</strong>. Tap <strong>HIDE</strong> to close it. The game remembers which you picked. <strong>STOP</strong> kills your speed immediately. <strong>CTR</strong>, or a double-tap on <strong>MOTION</strong>, recenters heading without changing your aim. <strong>DBG</strong> shows the live sensor numbers, the estimated bias, and whether the view is drifting, in a corner away from the center. <strong>Copy sensor log</strong> puts the last 10 seconds on the clipboard. <strong>FIRE</strong>, <strong>USE</strong>, and <strong>WPN</strong> stay on screen.</li>
-        <li>Deploy asks you to <strong>hold still for about a second</strong> so the phone can learn its gyro bias. If the view starts turning on its own, the game recalibrates. If that is not enough, it pauses on <strong>Hold still to recalibrate</strong> until the phone is steady.</li>
-        <li><strong>On-screen move buttons</strong> are off unless you enable them in Graphics &amp; Motion. They are a small forward and a small back. Turning and aiming stay on the sensors.</li>
-        <li>On a computer, <strong>DEPLOY</strong> uses the keyboard and mouse. If a phone blocks motion sensors, the game explains how to allow them and offers <strong>Retry</strong>.</li>
+        <li><strong>Hold the phone in front of you</strong>, screen facing you, in portrait or landscape. Push and pull are along the screen normal, so any comfortable grip works.</li>
+        <li><strong>Move forward:</strong> Give the phone a quick push away from your face, then stop. The harder you jolt forward, the faster your starting speed—then you smoothly slow down to a stop over a few meters. Push again while gliding to keep going or pick up speed.</li>
+        <li><strong>Move back / brake:</strong> Pull the phone toward your face, then stop. Pulling while gliding forward brakes you faster, or glides you backward to a stop. The braking stop at the end of a push is never treated as a pull.</li>
+        <li><strong>Turn:</strong> Turn your whole body left or right. Your real vertical rotation times turn gain (default <strong>3×</strong>) turns the camera cleanly with no drift or lockups during fast turns.</li>
+        <li><strong>Aim:</strong> Tilt the top of the phone toward you to aim up, and away from you to aim down, relative to your starting grip. Tap <strong>CAL</strong> to re-center your grip. <strong>Invert aim</strong> flips it.</li>
+        <li><strong>MOTION</strong> starts collapsed near the bottom. Tap it for the live speed bar, turn readout, <strong>STOP</strong>, <strong>CAL</strong>, <strong>CTR</strong>, and <strong>DBG</strong>. Double-tap <strong>MOTION</strong> or tap <strong>CTR</strong> to recenter heading.</li>
+        <li>Deploy asks you to <strong>hold still for about a second</strong> to learn gyro bias. If drift is detected, it recalibrates or pauses on <strong>Hold still to recalibrate</strong> until steady.</li>
       </ul>
     </div>
 
@@ -775,7 +947,7 @@ html, body {
         <div class="ctrl-item"><span>Move forward</span><span class="kbd">Right click (hold)</span></div>
         <div class="ctrl-item"><span>Look</span><span class="kbd">Mouse</span></div>
         <div class="ctrl-item"><span>Fire</span><span class="kbd">Left click (hold)</span></div>
-        <div class="ctrl-item"><span>Doors / Portal</span><span class="kbd">Space</span></div>
+        <div class="ctrl-item"><span>Doors / Intel / Relay</span><span class="kbd">Space</span></div>
         <div class="ctrl-item"><span>Weapons / Map</span><span class="kbd">1-5 / Wheel / M</span></div>
       </div>
     </div>
@@ -788,10 +960,10 @@ html, body {
 <div id="screen-pause" class="overlay-screen hidden">
   <div class="card">
     <div class="brand-kicker">MISSION PAUSED</div>
-    <h2 id="pause-level-name" style="margin:4px 0 12px; font-size:24px;">OUTPOST GATE</h2>
+    <h2 id="pause-level-name" style="margin:4px 0 12px; font-family:var(--font-display); font-size:24px;">REDLINE HAB RING</h2>
     <div class="btn-stack">
       <button class="btn primary" id="btn-resume">RESUME MISSION</button>
-      <button class="btn" id="btn-restart-level">RESTART LEVEL</button>
+      <button class="btn" id="btn-restart-level">RESTART SECTOR</button>
       <button class="btn" id="btn-pause-settings">GRAPHICS &amp; MOTION</button>
       <button class="btn" id="btn-pause-help">HOW TO PLAY &amp; MOTION GUIDE</button>
       <button class="btn" id="btn-pause-stats">STATS</button>
@@ -805,8 +977,9 @@ html, body {
 <div id="screen-result" class="overlay-screen hidden">
   <div class="card">
     <div class="brand-kicker" id="res-kicker">SECTOR CLEARED</div>
-    <h2 id="res-title" style="margin:4px 0 6px; font-size:28px;">OUTPOST GATE COMPLETE</h2>
+    <h2 id="res-title" style="margin:4px 0 6px; font-family:var(--font-display); font-size:26px;">REDLINE HAB RING COMPLETE</h2>
     <p class="subtitle" id="res-sub" style="margin-bottom:10px;">Proceeding to the next sector.</p>
+    <div id="res-debrief" class="debrief-log hidden"></div>
     <div class="stat-grid">
       <div class="stat-box"><div class="num" id="res-kills">0/0</div><div class="lbl">HOSTILES</div></div>
       <div class="stat-box"><div class="num" id="res-time">0:00</div><div class="lbl">TIME</div></div>
@@ -819,7 +992,7 @@ html, body {
     </div>
     <p class="subtitle" id="res-record" style="margin-top:0;"></p>
     <div class="btn-stack">
-      <button class="btn primary" id="btn-res-primary">NEXT LEVEL</button>
+      <button class="btn primary" id="btn-res-primary">NEXT SECTOR</button>
       <button class="btn" id="btn-res-menu">MAIN MENU</button>
     </div>
   </div>
@@ -829,11 +1002,11 @@ html, body {
 <div id="screen-stats" class="overlay-screen hidden">
   <div class="card">
     <div class="brand-kicker">CAREER</div>
-    <h2 style="margin:4px 0 6px; font-size:22px;">Stats</h2>
+    <h2 style="margin:4px 0 6px; font-family:var(--font-display); font-size:22px;">Stats</h2>
     <p class="subtitle" style="margin-bottom:8px;">Saved on this device. Best time and accuracy are from clears. Kills, shots, and play time include every attempt.</p>
     <div class="stats-head">ALL-TIME</div>
     <div class="stat-grid" id="stats-totals"></div>
-    <div class="stats-head">SECTORS</div>
+    <div class="stats-head">MARS SECTORS</div>
     <div id="stats-sectors"></div>
     <div id="stats-confirm" class="hidden">
       <p>This erases every saved record on this device. The game itself is unchanged.</p>
@@ -853,9 +1026,9 @@ html, body {
 <div id="screen-about" class="overlay-screen hidden">
   <div class="card">
     <div class="brand-kicker">ABOUT</div>
-    <h2 style="margin:4px 0 6px; font-size:22px;">Zoran's Shooter</h2>
-    <p id="about-version" class="version-tag">V3.1</p>
-    <p class="about-lead">A free five-sector shooter for phone and desktop. Phone motion needs the HTTPS page. Progress stats stay on this device.</p>
+    <h2 style="margin:4px 0 6px; font-family:var(--font-display); font-size:22px;">Ares-9: Mars Mission</h2>
+    <p id="about-version" class="version-tag">V3.2</p>
+    <p class="about-lead">A free three-sector Mars mystery shooter for phone and desktop. Phone motion needs the HTTPS page. Progress stats stay on this device.</p>
     <p class="about-made">Made by Val, VA3FOD</p>
     <div class="about-support">
       <h3>Enjoying the game?</h3>
@@ -873,12 +1046,13 @@ html, body {
 <script src="motion-controls.js"></script>
 <script src="desktop-input.js"></script>
 <script src="stats-store.js"></script>
+<script src="mars-campaign.js"></script>
 <script>
 (() => {
   'use strict';
 
   /* =========================================================
-     1. GAME DATA: DIFFICULTIES, WEAPONS, ENEMIES, 5 LEVELS
+     1. GAME DATA: DIFFICULTIES, WEAPONS, ENEMIES, 3 MARS SECTORS
      ========================================================= */
   const CELL = 3.6;
   const WALL_H = 3.6;
@@ -901,136 +1075,10 @@ html, body {
 
   const MAX_AMMO = { bullets: 240, shells: 60, rockets: 40 };
 
-  const ENEMY_TYPES = {
-    '1': { id: 'trooper', name: 'Trooper',      hp: 45,  speed: 3.1, range: 17, rate: 1.25, dmg: 9,  kind: 'hitscan', color: 0x2563eb, armor: 0x475569, accent: 0xef4444, scale: 1.0, radius: 0.52 },
-    '2': { id: 'gunner',  name: 'Heavy Gunner', hp: 85,  speed: 2.5, range: 18, rate: 0.55, dmg: 7,  kind: 'hitscan', color: 0xd97706, armor: 0x334155, accent: 0xf97316, scale: 1.15, radius: 0.60 },
-    '3': { id: 'fiend',   name: 'Pyro Fiend',   hp: 75,  speed: 3.7, range: 19, rate: 1.35, dmg: 16, kind: 'proj',    color: 0xb91c1c, armor: 0x291518, accent: 0xfacc15, scale: 1.08, radius: 0.56, projSpeed: 13.5 },
-    '4': { id: 'maw',     name: 'Cyber Maw',    hp: 95,  speed: 5.2, range: 2.4, rate: 0.85, dmg: 18, kind: 'melee',  color: 0x7e22ce, armor: 0x1e1b4b, accent: 0xf43f5e, scale: 0.95, radius: 0.62 },
-    'W': { id: 'warlord', name: 'The Warlord',  hp: 650, speed: 3.0, range: 26, rate: 1.05, dmg: 24, kind: 'boss',    color: 0x7f1d1d, armor: 0x1c1917, accent: 0xf97316, scale: 1.85, radius: 1.05, projSpeed: 16.0 }
-  };
-
-  const LEVELS = [
-    {
-      name: 'Outpost Gate',
-      sub: 'SECTOR 01',
-      intro: 'The relay outpost went silent at dawn. Find the red keycard and activate the exit portal.',
-      theme: { sky: 0x0b1628, fog: 0x0d1b2e, fogDensity: 0.021, wallA: '#243247', wallB: '#334155', accent: '#38bdf8', floor: '#18202c', ceil: '#0f172a', amb: 0x93c5fd, sun: 0xe0f2fe },
-      map: [
-        '################',
-        '#P..T..#...s..m#',
-        '#......D..1....#',
-        '#..X...#...h..X#',
-        '###D#####=####D#',
-        '#..1....#..1...#',
-        '#...T...D...T..#',
-        '#..h..a.#..X..r#',
-        '####D#####=#####',
-        '#..2..T..1..m..#',
-        '#......X.......#',
-        '#..1.......2...#',
-        '######R#########',
-        '#..T..h...a..T.#',
-        '#......2....E..#',
-        '################'
-      ]
-    },
-    {
-      name: 'Coolant Works',
-      sub: 'SECTOR 02',
-      intro: 'Coolant pumps hiss in the dark. Secure the blue keycard, then the red keycard to reach the exit.',
-      theme: { sky: 0x061c22, fog: 0x072129, fogDensity: 0.023, wallA: '#13313d', wallB: '#1e3a4a', accent: '#2dd4bf', floor: '#0f2027', ceil: '#09151a', amb: 0x5eead4, sun: 0x99f6e4 },
-      map: [
-        '#################',
-        '#P..T...#..b..m.#',
-        '#...s...D..1..2.#',
-        '#..X..1.#...T...#',
-        '###D#######=#####',
-        '#..1..h...#..c..#',
-        '#...T..X..B..3..#',
-        '#..m....2.#..a..#',
-        '####B######..T..#',
-        '#..3..T..1#..r..#',
-        '#...X.....D..2..#',
-        '#..h...a..#..X..#',
-        '#######R#########',
-        '#..T..2..3...T..#',
-        '#..m....h....E..#',
-        '#################'
-      ]
-    },
-    {
-      name: 'The Foundry',
-      sub: 'SECTOR 03',
-      intro: 'An industrial smelting yard. Blue opens the east wing, yellow unlocks the furnace exit.',
-      theme: { sky: 0x1f1108, fog: 0x241309, fogDensity: 0.021, wallA: '#3d261a', wallB: '#4a2c1d', accent: '#f97316', floor: '#261a14', ceil: '#1a0f0a', amb: 0xfdba74, sun: 0xffedd5 },
-      map: [
-        '##################',
-        '#P..T..m.#..b..a.#',
-        '#...c....D..2..X.#',
-        '#..1..X..#..1..T.#',
-        '####D#######=#####',
-        '#..3...T...#..l..#',
-        '#....X..2..B..4..#',
-        '#..h....1..#..T..#',
-        '####=#####B#..y..#',
-        '#..4..T..3.#..3..#',
-        '#..a..X....D..m..#',
-        '#..2....h..#..X..#',
-        '########Y#########',
-        '#..T..3...2...T..#',
-        '#..h..m...4...E..#',
-        '##################'
-      ]
-    },
-    {
-      name: 'Ashen Halls',
-      sub: 'SECTOR 04',
-      intro: 'The obsidian corridors hum with energy. Red, then blue, then yellow. Stay sharp.',
-      theme: { sky: 0x190912, fog: 0x1d0a16, fogDensity: 0.024, wallA: '#2e1624', wallB: '#3b1d2f', accent: '#e879f9', floor: '#1c1018', ceil: '#12080f', amb: 0xf0abfc, sun: 0xfde047 },
-      map: [
-        '##################',
-        '#P..T..h.#..r..m.#',
-        '#..l..a..D..3..X.#',
-        '#..2..X..#..4..T.#',
-        '####D#######=#####',
-        '#..3..T..2.#..b..#',
-        '#....X.....R..4..#',
-        '#..m....h..#..T..#',
-        '####R######B######',
-        '#..4..T..3.#..y..#',
-        '#..a..X....D..3..#',
-        '#..2....m..#..2..#',
-        '########Y#########',
-        '#..T..3..4..2..T.#',
-        '#..h..a.....m..E.#',
-        '##################'
-      ]
-    },
-    {
-      name: 'Brimstone Core',
-      sub: 'FINAL SECTOR 05',
-      intro: 'The Warlord guards the molten core. Defeat it to unseal the final extraction portal!',
-      theme: { sky: 0x240705, fog: 0x2a0906, fogDensity: 0.019, wallA: '#3b110d', wallB: '#521810', accent: '#ef4444', floor: '#240c0a', ceil: '#170604', amb: 0xfca5a5, sun: 0xfb923c },
-      map: [
-        '###################',
-        '#P..T..m..a..h..T.#',
-        '#..s..c..l........#',
-        '########D##########',
-        '#..T....X....X..T.#',
-        '#..2...........3..#',
-        '#.....=.....=.....#',
-        '#..h..=...W.=..a..#',
-        '#.....=.....=.....#',
-        '#..3....X....X..2.#',
-        '#..T..m.....m...T.#',
-        '#........4........#',
-        '########D##########',
-        '#..T..h..a..m...T.#',
-        '#........E........#',
-        '###################'
-      ]
-    }
-  ];
+  const Mars = window.ZoranMars;
+  if (!Mars) throw new Error('Mars campaign data failed to load (mars-campaign.js).');
+  const ENEMY_TYPES = Mars.ENEMY_TYPES;
+  const LEVELS = Mars.LEVELS;
 
   /* =========================================================
      2. WEB AUDIO + HAPTICS SYNTHESIZER
@@ -1158,34 +1206,42 @@ html, body {
   }
 
   function buildThemeMaterials(theme) {
+    const dustTint = theme.dustTint || '#9e4524';
     const wallMap = makeCanvasTex(256, (ctx, s) => {
       ctx.fillStyle = theme.wallA;
       ctx.fillRect(0, 0, s, s);
-      // Brushed alloy grain
-      for (let i = 0; i < 800; i++) {
-        ctx.fillStyle = i % 2 ? 'rgba(255,255,255,0.03)' : 'rgba(0,0,0,0.06)';
-        ctx.fillRect(Math.random() * s, Math.random() * s, 20 + Math.random() * 45, 2);
+      // Brushed ceramic-titanium habitat grain
+      for (let i = 0; i < 650; i++) {
+        ctx.fillStyle = i % 2 ? 'rgba(255,244,232,0.035)' : 'rgba(24,10,6,0.065)';
+        ctx.fillRect(Math.random() * s, Math.random() * s, 18 + Math.random() * 44, 2);
       }
-      // Architectural top/bottom baseboard trim
-      ctx.fillStyle = 'rgba(0,0,0,0.42)';
+      // Martian regolith dust weathering near bottom baseboard
+      const dustGrad = ctx.createLinearGradient(0, s * 0.58, 0, s);
+      dustGrad.addColorStop(0, 'rgba(0,0,0,0)');
+      dustGrad.addColorStop(0.65, dustTint + '55');
+      dustGrad.addColorStop(1, dustTint + 'cc');
+      ctx.fillStyle = dustGrad;
+      ctx.fillRect(0, s * 0.58, s, s * 0.42);
+      // Pressure-hull upper/lower structural collar
+      ctx.fillStyle = 'rgba(18, 10, 8, 0.58)';
       ctx.fillRect(0, 0, s, 20);
-      ctx.fillRect(0, s - 24, s, 24);
-      // Panel seams & inset bevels
-      ctx.strokeStyle = 'rgba(0,0,0,0.6)'; ctx.lineWidth = 4;
-      ctx.strokeRect(6, 22, s - 12, s - 48);
-      ctx.strokeRect(22, 34, s - 44, s - 72);
-      ctx.strokeStyle = 'rgba(255,255,255,0.14)'; ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.moveTo(24, s - 38); ctx.lineTo(24, 36); ctx.lineTo(s - 24, 36); ctx.stroke();
-      // Glowing recessed conduit
-      ctx.fillStyle = 'rgba(0,0,0,0.75)';
-      ctx.fillRect(28, s * 0.47, s - 56, 12);
+      ctx.fillRect(0, s - 22, s, 22);
+      // Chamfered habitat bulkhead panels
+      ctx.strokeStyle = 'rgba(15, 8, 6, 0.65)'; ctx.lineWidth = 4;
+      ctx.strokeRect(6, 22, s - 12, s - 46);
+      ctx.strokeRect(20, 34, s - 40, s - 70);
+      ctx.strokeStyle = 'rgba(255, 232, 214, 0.16)'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(22, s - 36); ctx.lineTo(22, 36); ctx.lineTo(s - 22, 36); ctx.stroke();
+      // Recessed pressure-line / telemetry conduit
+      ctx.fillStyle = 'rgba(12, 8, 7, 0.78)';
+      ctx.fillRect(26, s * 0.46, s - 52, 13);
       ctx.fillStyle = theme.accent;
-      ctx.fillRect(32, s * 0.47 + 3, s - 64, 6);
-      ctx.fillStyle = 'rgba(255,255,255,0.7)';
-      ctx.fillRect(32, s * 0.47 + 4, s - 64, 2);
-      // Corner bolts
-      ctx.fillStyle = 'rgba(255,255,255,0.22)';
-      [[14,30],[s-14,30],[14,s-32],[s-14,s-32]].forEach(([x,y]) => {
+      ctx.fillRect(30, s * 0.46 + 3, s - 60, 7);
+      ctx.fillStyle = 'rgba(255, 245, 235, 0.72)';
+      ctx.fillRect(30, s * 0.46 + 5, s - 60, 2);
+      // Stenciled Ares-9 bay bolts
+      ctx.fillStyle = 'rgba(255, 235, 220, 0.28)';
+      [[14,30],[s-14,30],[14,s-30],[s-14,s-30]].forEach(([x,y]) => {
         ctx.beginPath(); ctx.arc(x, y, 3.2, 0, Math.PI * 2); ctx.fill();
       });
     });
@@ -1193,24 +1249,30 @@ html, body {
     const accentWallMap = makeCanvasTex(256, (ctx, s) => {
       ctx.fillStyle = theme.wallB;
       ctx.fillRect(0, 0, s, s);
-      // Ribbed industrial bulkhead
-      for (let y = 0; y < s; y += 28) {
-        ctx.fillStyle = 'rgba(0,0,0,0.3)';
+      // Heavy Martian basalt/titanium airlock ribs
+      for (let y = 0; y < s; y += 26) {
+        ctx.fillStyle = 'rgba(12, 6, 5, 0.36)';
         ctx.fillRect(0, y, s, 6);
-        ctx.fillStyle = 'rgba(255,255,255,0.08)';
+        ctx.fillStyle = 'rgba(255, 220, 195, 0.09)';
         ctx.fillRect(0, y + 6, s, 3);
       }
-      // Vertical steel columns
-      ctx.fillStyle = 'rgba(0,0,0,0.35)';
+      // Vertical reinforced trusses
+      ctx.fillStyle = 'rgba(10, 6, 5, 0.46)';
       ctx.fillRect(0, 0, 18, s);
       ctx.fillRect(s - 18, 0, 18, s);
-      // Hazard stripe bottom band
+      // Mars dust drift along floor junction
+      const dg = ctx.createLinearGradient(0, s * 0.72, 0, s);
+      dg.addColorStop(0, 'rgba(0,0,0,0)');
+      dg.addColorStop(1, dustTint + '99');
+      ctx.fillStyle = dg;
+      ctx.fillRect(0, s * 0.72, s, s * 0.28);
+      // Caution airlock stripe band
       ctx.save();
-      ctx.beginPath(); ctx.rect(0, s - 40, s, 24); ctx.clip();
-      ctx.fillStyle = '#0f172a'; ctx.fillRect(0, s - 40, s, 24);
+      ctx.beginPath(); ctx.rect(0, s - 42, s, 22); ctx.clip();
+      ctx.fillStyle = '#18100d'; ctx.fillRect(0, s - 42, s, 22);
       ctx.fillStyle = theme.accent;
       for (let x = -40; x < s + 40; x += 26) {
-        ctx.beginPath(); ctx.moveTo(x, s - 16); ctx.lineTo(x + 13, s - 40); ctx.lineTo(x + 24, s - 40); ctx.lineTo(x + 11, s - 16); ctx.fill();
+        ctx.beginPath(); ctx.moveTo(x, s - 20); ctx.lineTo(x + 12, s - 42); ctx.lineTo(x + 22, s - 42); ctx.lineTo(x + 10, s - 20); ctx.fill();
       }
       ctx.restore();
     });
@@ -1218,68 +1280,79 @@ html, body {
     const wallBump = makeCanvasTex(256, (ctx, s) => {
       ctx.fillStyle = '#808080'; ctx.fillRect(0, 0, s, s);
       ctx.strokeStyle = '#181818'; ctx.lineWidth = 6;
-      ctx.strokeRect(6, 22, s - 12, s - 48);
-      ctx.strokeRect(22, 34, s - 44, s - 72);
+      ctx.strokeRect(6, 22, s - 12, s - 46);
+      ctx.strokeRect(20, 34, s - 40, s - 70);
       ctx.fillStyle = '#e5e5e5';
-      ctx.fillRect(32, s * 0.47 + 3, s - 64, 6);
+      ctx.fillRect(30, s * 0.46 + 3, s - 60, 7);
     });
 
     const floorMap = makeCanvasTex(256, (ctx, s) => {
       ctx.fillStyle = theme.floor; ctx.fillRect(0, 0, s, s);
-      ctx.strokeStyle = 'rgba(0,0,0,0.5)'; ctx.lineWidth = 4;
+      // Subtle iron-oxide Martian sand drifts across grated deck
+      for (let i = 0; i < 420; i++) {
+        ctx.fillStyle = i % 3 === 0 ? (dustTint + '33') : 'rgba(255,210,180,0.03)';
+        ctx.fillRect(Math.random() * s, Math.random() * s, 10 + Math.random() * 26, 3 + Math.random() * 6);
+      }
+      ctx.strokeStyle = 'rgba(10, 6, 5, 0.56)'; ctx.lineWidth = 4;
       ctx.strokeRect(2, 2, s - 4, s - 4);
       ctx.strokeRect(2, 2, s / 2 - 2, s / 2 - 2);
       ctx.strokeRect(s / 2, s / 2, s / 2 - 2, s / 2 - 2);
-      // Subtle metallic floor grating
-      ctx.fillStyle = 'rgba(255,255,255,0.05)';
+      // Grated composite deck tread
+      ctx.fillStyle = 'rgba(255, 224, 200, 0.06)';
       for (let y = 16; y < s; y += 32) {
         for (let x = 16; x < s; x += 32) {
           ctx.fillRect(x - 5, y - 1.5, 10, 3);
           ctx.fillRect(x - 1.5, y - 5, 3, 10);
         }
       }
-      // Faint glowing floor seam dot
       ctx.fillStyle = theme.accent;
-      ctx.globalAlpha = 0.22;
+      ctx.globalAlpha = 0.25;
       ctx.fillRect(s / 2 - 3, s / 2 - 3, 6, 6);
       ctx.globalAlpha = 1;
     });
 
     const ceilMap = makeCanvasTex(256, (ctx, s) => {
       ctx.fillStyle = theme.ceil; ctx.fillRect(0, 0, s, s);
-      ctx.strokeStyle = 'rgba(0,0,0,0.65)'; ctx.lineWidth = 8;
-      ctx.strokeRect(4, 4, s - 8, s - 8);
-      ctx.fillStyle = 'rgba(255,255,255,0.12)';
-      ctx.fillRect(s * 0.22, s * 0.46, s * 0.56, s * 0.08);
+      ctx.strokeStyle = 'rgba(8, 4, 3, 0.75)'; ctx.lineWidth = 10;
+      ctx.strokeRect(5, 5, s - 10, s - 10);
+      // Martian atmospheric skylight viewport slot
+      ctx.fillStyle = theme.skylight || '#9e4724';
+      ctx.globalAlpha = 0.42;
+      ctx.fillRect(s * 0.16, s * 0.36, s * 0.68, s * 0.28);
+      ctx.globalAlpha = 1;
+      // Overhead steel dome mullions
+      ctx.fillStyle = 'rgba(12, 7, 6, 0.78)';
+      ctx.fillRect(s * 0.48, s * 0.34, 10, s * 0.32);
+      ctx.fillRect(s * 0.14, s * 0.48, s * 0.72, 6);
     });
 
     function makeDoorMat(lockHex) {
       const tex = makeCanvasTex(256, (ctx, s) => {
-        ctx.fillStyle = '#1e293b'; ctx.fillRect(0, 0, s, s);
-        ctx.fillStyle = '#334155'; ctx.fillRect(14, 14, s - 28, s - 28);
-        ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 8; ctx.strokeRect(14, 14, s - 28, s - 28);
-        // Center hydraulic seam + chevron
-        ctx.fillStyle = '#020617'; ctx.fillRect(s / 2 - 4, 14, 8, s - 28);
+        ctx.fillStyle = '#241815'; ctx.fillRect(0, 0, s, s);
+        ctx.fillStyle = '#3b2923'; ctx.fillRect(14, 14, s - 28, s - 28);
+        ctx.strokeStyle = '#120b09'; ctx.lineWidth = 8; ctx.strokeRect(14, 14, s - 28, s - 28);
+        // Center pressurized airlock seal + lock light bar
+        ctx.fillStyle = '#0d0807'; ctx.fillRect(s / 2 - 5, 14, 10, s - 28);
         ctx.fillStyle = lockHex;
         ctx.fillRect(24, 34, 14, s - 68);
         ctx.fillRect(s - 38, 34, 14, s - 68);
-        ctx.fillRect(s / 2 - 22, s / 2 - 14, 44, 28);
-        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(s / 2 - 24, s / 2 - 14, 48, 28);
+        ctx.fillStyle = '#fff7ed';
         ctx.fillRect(28, 42, 6, s - 84);
         ctx.fillRect(s - 34, 42, 6, s - 84);
       });
       return new THREE.MeshStandardMaterial({
-        map: tex, roughness: 0.38, metalness: 0.7,
+        map: tex, roughness: 0.42, metalness: 0.66,
         emissive: new THREE.Color(lockHex), emissiveIntensity: 0.22
       });
     }
 
     return {
-      wallA: new THREE.MeshStandardMaterial({ map: wallMap, bumpMap: wallBump, bumpScale: 0.07, roughness: 0.45, metalness: 0.58 }),
-      wallB: new THREE.MeshStandardMaterial({ map: accentWallMap, bumpMap: wallBump, bumpScale: 0.09, roughness: 0.48, metalness: 0.64 }),
-      floor: new THREE.MeshStandardMaterial({ map: floorMap, roughness: 0.52, metalness: 0.4 }),
-      ceil:  new THREE.MeshStandardMaterial({ map: ceilMap, roughness: 0.7, metalness: 0.28 }),
-      doorOpen: makeDoorMat('#38bdf8'),
+      wallA: new THREE.MeshStandardMaterial({ map: wallMap, bumpMap: wallBump, bumpScale: 0.08, roughness: 0.56, metalness: 0.44 }),
+      wallB: new THREE.MeshStandardMaterial({ map: accentWallMap, bumpMap: wallBump, bumpScale: 0.1, roughness: 0.5, metalness: 0.58 }),
+      floor: new THREE.MeshStandardMaterial({ map: floorMap, roughness: 0.68, metalness: 0.28 }),
+      ceil:  new THREE.MeshStandardMaterial({ map: ceilMap, roughness: 0.72, metalness: 0.25 }),
+      doorOpen: makeDoorMat('#2dd4bf'),
       doorRed:  makeDoorMat('#ef4444'),
       doorBlue: makeDoorMat('#3b82f6'),
       doorYellow: makeDoorMat('#eab308')
@@ -1290,13 +1363,32 @@ html, body {
      4. THREE.JS ENGINE & VIEWPORT SETUP
      ========================================================= */
   const viewport = document.getElementById('viewport');
-  const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+  const isSoftwareGl = (() => {
+    try {
+      const c = document.createElement('canvas');
+      const gl = c.getContext('webgl') || c.getContext('experimental-webgl');
+      if (!gl) return true;
+      const ext = gl.getExtension('WEBGL_debug_renderer_info');
+      const r = ext ? String(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) || '') : '';
+      return /SwiftShader|llvmpipe|Software|ANGLE.*Direct3D.*Warp/i.test(r);
+    } catch (e) { return false; }
+  })();
+
+  const renderer = new THREE.WebGLRenderer({ antialias: !isSoftwareGl, powerPreference: 'high-performance' });
+  renderer.setPixelRatio(isSoftwareGl ? 1 : Math.min(window.devicePixelRatio || 1, 1.5));
   renderer.setSize(viewport.clientWidth || window.innerWidth, viewport.clientHeight || window.innerHeight);
   renderer.outputEncoding = THREE.sRGBEncoding;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.18;
+  renderer.toneMappingExposure = 1.15;
   viewport.appendChild(renderer.domElement);
+
+  renderer.domElement.addEventListener('webglcontextlost', e => {
+    e.preventDefault();
+    showToast('Graphics context paused — restoring...');
+  }, false);
+  renderer.domElement.addEventListener('webglcontextrestored', () => {
+    loadLevel(state.levelIdx, true);
+  }, false);
 
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(78, (viewport.clientWidth || window.innerWidth) / (viewport.clientHeight || window.innerHeight), 0.1, 110);
@@ -1587,12 +1679,19 @@ html, body {
     levelGroup: null,
     doors: [],
     pickups: [],
+    terminals: [],
     barrels: [],
     enemies: [],
     projectiles: [],
     particles: [],
     tracers: [],
+    dustField: null,
     exitPortal: null,
+
+    story: {
+      foundHiddenKeys: {},
+      decisions: []
+    },
 
     player: {
       x: 0, z: 0, yaw: 0, pitch: 0,
@@ -1615,7 +1714,12 @@ html, body {
     runCommitted: false,
     totalEnemies: 0,
     elapsed: 0,
-    introTimer: 0,
+    introOpen: false,
+    introPages: [],
+    introIndex: 0,
+    intelPages: [],
+    intelIndex: 0,
+    intelUnlockLabel: '',
     hitMarkerTimer: 0,
     titleOrbit: 0
   };
@@ -1818,12 +1922,62 @@ html, body {
     scene.add(state.levelGroup);
     state.doors = [];
     state.pickups = [];
+    state.terminals = [];
     state.barrels = [];
     state.enemies = [];
     state.projectiles = [];
     state.particles = [];
     state.tracers = [];
+    state.dustField = null;
     state.exitPortal = null;
+  }
+
+  function spawnTerminal(kind, wx, wz, def) {
+    const entry = def.intel && def.intel[kind];
+    if (!entry) return;
+    const isHidden = kind === 'H';
+    const glowHex = isHidden ? 0x2dd4bf : 0xf59e0b;
+    const grp = new THREE.Group();
+    const darkMat = new THREE.MeshStandardMaterial({ color: 0x231714, roughness: 0.42, metalness: 0.78 });
+    const trimMat = new THREE.MeshStandardMaterial({ color: 0x573b31, roughness: 0.36, metalness: 0.72 });
+    const screenMat = new THREE.MeshStandardMaterial({ color: glowHex, emissive: glowHex, emissiveIntensity: 0.85, roughness: 0.2, metalness: 0.25 });
+
+    const plinth = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.56, 0.16, 8), darkMat);
+    plinth.position.y = 0.08;
+    const column = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.92, 0.34), trimMat);
+    column.position.y = 0.6;
+    const hood = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.44, 0.14), darkMat);
+    hood.position.set(0, 1.24, 0.04);
+    hood.rotation.x = -0.35;
+    const screen = new THREE.Mesh(new THREE.PlaneGeometry(0.56, 0.34), screenMat);
+    screen.position.set(0, 1.24, 0.12);
+    screen.rotation.x = -0.35;
+    const beaconRing = new THREE.Mesh(
+      new THREE.TorusGeometry(0.32, 0.028, 8, 20),
+      new THREE.MeshBasicMaterial({ color: glowHex })
+    );
+    beaconRing.position.set(0, 1.64, 0);
+    const floorHalo = new THREE.Mesh(
+      new THREE.RingGeometry(0.52, 0.64, 20),
+      new THREE.MeshBasicMaterial({ color: glowHex, transparent: true, opacity: 0.48, side: THREE.DoubleSide })
+    );
+    floorHalo.rotation.x = -Math.PI / 2;
+    floorHalo.position.y = 0.03;
+
+    grp.add(plinth, column, hood, screen, beaconRing, floorHalo);
+    grp.position.set(wx, 0, wz);
+    state.levelGroup.add(grp);
+    state.terminals.push({
+      kind: kind,
+      isHidden: isHidden,
+      entry: entry,
+      read: false,
+      x: wx,
+      z: wz,
+      mesh: grp,
+      ring: beaconRing,
+      screen: screen
+    });
   }
 
   function loadLevel(idx, preserveLoadout = false) {
@@ -1835,10 +1989,10 @@ html, body {
     scene.background = new THREE.Color(def.theme.sky);
     scene.fog = new THREE.FogExp2(def.theme.fog, state.quality === 'perf' ? def.theme.fogDensity * 1.15 : def.theme.fogDensity);
 
-    const hemi = new THREE.HemisphereLight(def.theme.sun, def.theme.amb, state.quality === 'perf' ? 0.98 : 0.82);
+    const hemi = new THREE.HemisphereLight(def.theme.sun, def.theme.amb, state.quality === 'perf' ? 1.0 : 0.86);
     state.levelGroup.add(hemi);
-    const dir = new THREE.DirectionalLight(def.theme.sun, 0.78);
-    dir.position.set(14, 26, 10);
+    const dir = new THREE.DirectionalLight(def.theme.sun, 0.85);
+    dir.position.set(16, 28, 12);
     state.levelGroup.add(dir);
 
     const mats = buildThemeMaterials(def.theme);
@@ -1865,6 +2019,26 @@ html, body {
     ceilMesh.position.set(worldW / 2 - CELL / 2, WALL_H, worldH / 2 - CELL / 2);
     state.levelGroup.add(ceilMesh);
 
+    // Floating Martian atmospheric dust motes
+    const dustCount = (state.quality === 'perf' || isSoftwareGl) ? 140 : (state.quality === 'ultra' ? 420 : 260);
+    const dustPos = new Float32Array(dustCount * 3);
+    for (let i = 0; i < dustCount; i++) {
+      dustPos[i * 3] = Math.random() * worldW - CELL * 0.5;
+      dustPos[i * 3 + 1] = 0.2 + Math.random() * (WALL_H - 0.45);
+      dustPos[i * 3 + 2] = Math.random() * worldH - CELL * 0.5;
+    }
+    const dustGeo = new THREE.BufferGeometry();
+    dustGeo.setAttribute('position', new THREE.BufferAttribute(dustPos, 3));
+    const dustMat = new THREE.PointsMaterial({
+      color: def.theme.dustColor || 0xe88b5a,
+      size: 0.075,
+      transparent: true,
+      opacity: 0.48
+    });
+    const dustPts = new THREE.Points(dustGeo, dustMat);
+    state.levelGroup.add(dustPts);
+    state.dustField = { points: dustPts, worldW: worldW, worldH: worldH };
+
     state.player.keys = { red: false, blue: false, yellow: false };
     state.imu.stop();
     if (!preserveLoadout) {
@@ -1873,12 +2047,16 @@ html, body {
       state.player.owned = [true, true, false, false, false];
       state.player.ammo = { bullets: Math.round(70 * diff.ammoMul), shells: 0, rockets: 0 };
       state.player.weapon = 1;
+      if (idx === 0) {
+        state.story = { foundHiddenKeys: {}, decisions: [] };
+      }
     } else {
       state.player.hp = Math.max(state.player.hp, 65);
     }
 
     let beaconCount = 0;
-    const maxPointLights = state.quality === 'ultra' ? 14 : state.quality === 'high' ? 8 : 3;
+    const maxPointLights = isSoftwareGl ? 3 : (state.quality === 'ultra' ? 12 : state.quality === 'high' ? 8 : 3);
+    const ribMat = new THREE.MeshStandardMaterial({ color: 0x261916, metalness: 0.72, roughness: 0.45 });
 
     for (let z = 0; z < state.gridH; z++) {
       const rowArr = [];
@@ -1912,26 +2090,31 @@ html, body {
             state.player.yaw = -Math.PI / 2;
             state.player.pitch = 0;
           } else if (ch === 'E') {
+            // Mars Outpost Extraction Relay Spire
             const portal = new THREE.Group();
-            const outer = new THREE.Mesh(new THREE.TorusGeometry(1.18, 0.14, 12, 28), new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 0.95, metalness: 0.85, roughness: 0.18 }));
-            const inner = new THREE.Mesh(new THREE.TorusGeometry(0.86, 0.06, 8, 22), new THREE.MeshBasicMaterial({ color: 0xe0f2fe }));
-            const core = new THREE.Mesh(new THREE.CircleGeometry(0.95, 22), new THREE.MeshBasicMaterial({ color: 0x7dd3fc, transparent: true, opacity: 0.52, side: THREE.DoubleSide }));
-            const pad = new THREE.Mesh(new THREE.CylinderGeometry(1.35, 1.5, 0.12, 18), new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.8, roughness: 0.3 }));
+            const outer = new THREE.Mesh(new THREE.TorusGeometry(1.18, 0.13, 12, 28), new THREE.MeshStandardMaterial({ color: 0xe86a33, emissive: 0xb45309, emissiveIntensity: 0.72, metalness: 0.82, roughness: 0.24 }));
+            const inner = new THREE.Mesh(new THREE.TorusGeometry(0.84, 0.055, 8, 22), new THREE.MeshBasicMaterial({ color: 0x2dd4bf }));
+            const core = new THREE.Mesh(new THREE.OctahedronGeometry(0.54, 0), new THREE.MeshBasicMaterial({ color: 0x5eead4, transparent: true, opacity: 0.78 }));
+            const pad = new THREE.Mesh(new THREE.CylinderGeometry(1.38, 1.54, 0.14, 12), new THREE.MeshStandardMaterial({ color: 0x291a16, metalness: 0.78, roughness: 0.38 }));
             pad.position.y = -1.48;
             portal.add(outer, inner, core, pad);
             portal.position.set(wx, 1.55, wz);
             state.levelGroup.add(portal);
-            const pLight = new THREE.PointLight(0x38bdf8, 1.8, 13);
+            const pLight = new THREE.PointLight(0x2dd4bf, 1.7, 13);
             pLight.position.set(wx, 1.8, wz);
             state.levelGroup.add(pLight);
             state.exitPortal = { x: wx, z: wz, mesh: portal, inner, core, light: pLight };
+          } else if (ch === 'I' || ch === 'H') {
+            spawnTerminal(ch, wx, wz, def);
           } else if (ch === 'T') {
-            // Architectural ceiling light housing + glowing emitter
-            const housing = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.34, 0.14, 10), new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.8, roughness: 0.35 }));
-            housing.position.set(wx, WALL_H - 0.07, wz);
-            const lamp = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.26, 0.08, 10), new THREE.MeshBasicMaterial({ color: def.theme.accent }));
-            lamp.position.set(wx, WALL_H - 0.15, wz);
-            state.levelGroup.add(housing, lamp);
+            // Mars overhead pressure-dome rib & warm beacon fixture
+            const beam = new THREE.Mesh(new THREE.BoxGeometry(CELL * 0.94, 0.16, 0.26), ribMat);
+            beam.position.set(wx, WALL_H - 0.08, wz);
+            const housing = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.30, 0.14, 8), ribMat);
+            housing.position.set(wx, WALL_H - 0.15, wz);
+            const lamp = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.06, 8), new THREE.MeshBasicMaterial({ color: def.theme.accent }));
+            lamp.position.set(wx, WALL_H - 0.22, wz);
+            state.levelGroup.add(beam, housing, lamp);
             if (beaconCount < maxPointLights) {
               const pl = new THREE.PointLight(def.theme.accent, 1.35, 14);
               pl.position.set(wx, WALL_H - 0.65, wz);
@@ -1939,14 +2122,14 @@ html, body {
               beaconCount++;
             }
           } else if (ch === 'X') {
-            // Sculpted Explosive Hazard Canister
+            // Pressurized Martian O2 / Fuel Hazard Canister
             const bGrp = new THREE.Group();
-            const cyl = new THREE.Mesh(new THREE.CylinderGeometry(0.40, 0.42, 1.12, 14), new THREE.MeshStandardMaterial({ color: 0xb91c1c, roughness: 0.4, metalness: 0.58 }));
+            const cyl = new THREE.Mesh(new THREE.CylinderGeometry(0.40, 0.42, 1.12, 14), new THREE.MeshStandardMaterial({ color: 0xb91c1c, roughness: 0.42, metalness: 0.56 }));
             cyl.position.y = 0.56;
-            const rimTop = new THREE.Mesh(new THREE.TorusGeometry(0.41, 0.04, 6, 14), new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.8, roughness: 0.3 }));
+            const rimTop = new THREE.Mesh(new THREE.TorusGeometry(0.41, 0.04, 6, 14), ribMat);
             rimTop.rotation.x = Math.PI / 2; rimTop.position.y = 1.08;
             const rimBot = rimTop.clone(); rimBot.position.y = 0.08;
-            const stripe = new THREE.Mesh(new THREE.CylinderGeometry(0.43, 0.43, 0.22, 14), new THREE.MeshBasicMaterial({ color: 0xfacc15 }));
+            const stripe = new THREE.Mesh(new THREE.CylinderGeometry(0.43, 0.43, 0.22, 14), new THREE.MeshBasicMaterial({ color: 0xf59e0b }));
             stripe.position.y = 0.60;
             const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.16, 0.12, 8), new THREE.MeshBasicMaterial({ color: 0xf97316 }));
             cap.position.y = 1.16;
@@ -1983,11 +2166,9 @@ html, body {
     state.runCommitted = false;
     state.totalEnemies = state.enemies.length;
     state.elapsed = 0;
-    state.introTimer = 4.2;
 
     selectWeapon(state.player.weapon, true);
     updateHUD();
-    showIntroBanner(def);
   }
 
   function spawnPickup(kind, wx, wz) {
@@ -2154,7 +2335,7 @@ html, body {
       state.levelGroup.remove(enemy.mesh);
       if (enemy.def.id === 'warlord') {
         triggerFxLight(enemy.x, 2.2, enemy.z, 0xff5500, 6, 0.7);
-        showToast('THE WARLORD IS FALLEN! EXTRACTION PORTAL UNSEALED!');
+        showToast('THE WARDEN FRAME IS DOWN! OLYMPUS LAUNCH CORE UNSEALED!');
       }
       updateHUD();
     } else {
@@ -2322,16 +2503,22 @@ html, body {
 
   function tryInteract() {
     const p = state.player;
+    for (const term of state.terminals) {
+      if (Math.hypot(term.x - p.x, term.z - p.z) < 2.9) {
+        openIntelModal(term);
+        return;
+      }
+    }
     if (state.exitPortal) {
       const dExit = Math.hypot(state.exitPortal.x - p.x, state.exitPortal.z - p.z);
       if (dExit < 3.0) {
         const warlordAlive = state.enemies.some(e => e.alive && e.def.id === 'warlord');
         if (warlordAlive) {
-          showToast('Exit sealed! Defeat The Warlord first.');
+          showToast('Launch Core sealed! Defeat The Warden Frame first.');
           return;
         }
         SFX.play('key');
-        showResult(true, state.levelIdx >= LEVELS.length - 1);
+        openDilemmaModal();
         return;
       }
     }
@@ -2374,6 +2561,33 @@ html, body {
 
   window.addEventListener('keydown', e => {
     keys[e.code] = true;
+    if (state.mode === 'intel') {
+      if (e.code === 'Space' || e.code === 'Enter') {
+        e.preventDefault();
+        advanceIntelModal();
+      } else if (e.code === 'Escape') {
+        e.preventDefault();
+        closeIntelModal();
+      }
+      return;
+    }
+    if (state.mode === 'dilemma') {
+      if (e.code === 'Escape') {
+        e.preventDefault();
+        closeDilemmaModal();
+      }
+      return;
+    }
+    if (state.mode === 'playing' && state.introOpen) {
+      if (e.code === 'Space' || e.code === 'Enter') {
+        e.preventDefault();
+        advanceIntroStory();
+      } else if (e.code === 'Escape') {
+        e.preventDefault();
+        closeIntroStory();
+      }
+      return;
+    }
     if (state.mode !== 'playing') return;
     if (Input.isUseKey(e.code)) {
       if (e.code === 'Space') e.preventDefault();
@@ -2472,6 +2686,31 @@ html, body {
      ========================================================= */
   function updatePlaying(dt) {
     const p = state.player;
+    if (state.introOpen) {
+      if (state.imuActive) {
+        const motion = state.imu.step(dt);
+        if (motion.drift === 'hold') beginRecalPause();
+        state.imu.stop();
+        updateSensorDebug(motion.debug);
+      }
+      if (state.dustField) {
+        const attr = state.dustField.points.geometry.attributes.position;
+        const arr = attr.array;
+        const wW = state.dustField.worldW;
+        for (let i = 0; i < arr.length; i += 3) {
+          arr[i] += dt * 0.25;
+          if (arr[i] > wW - CELL * 0.5) arr[i] = -CELL * 0.5;
+        }
+        attr.needsUpdate = true;
+      }
+      camera.position.set(p.x, EYE_H, p.z);
+      camera.rotation.order = 'YXZ';
+      camera.rotation.y = p.yaw;
+      camera.rotation.x = p.pitch;
+      camera.rotation.z = 0;
+      drawMinimap();
+      return;
+    }
     state.elapsed += dt;
 
     // Keyboard turning + Gyro yaw
@@ -2510,9 +2749,9 @@ html, body {
       const bar = document.getElementById('imu-bar');
       const pct = Math.min(50, Math.abs(motion.velF) / Math.max(0.2, state.maxSpeed) * 50);
       if (motion.velF >= 0) {
-        bar.style.left = '50%'; bar.style.width = pct + '%'; bar.style.background = '#38bdf8';
+        bar.style.left = '50%'; bar.style.width = pct + '%'; bar.style.background = '#2dd4bf';
       } else {
-        bar.style.left = (50 - pct) + '%'; bar.style.width = pct + '%'; bar.style.background = '#f97316';
+        bar.style.left = (50 - pct) + '%'; bar.style.width = pct + '%'; bar.style.background = '#e86a33';
       }
       const spdTxt = document.getElementById('imu-spd-txt');
       const trnTxt = document.getElementById('imu-trn-txt');
@@ -2529,17 +2768,32 @@ html, body {
     const vx = (-sinY * fIn + cosY * sIn) * speed * dt;
     const vz = (-cosY * fIn - sinY * sIn) * speed * dt;
 
+    const prevX = p.x, prevZ = p.z;
     const rad = 0.52;
     if (canStand(p.x + vx, p.z, rad)) p.x += vx;
     if (canStand(p.x, p.z + vz, rad)) p.z += vz;
+    const moved = Math.hypot(p.x - prevX, p.z - prevZ) / Math.max(0.001, speed * dt);
 
-    if (mag > 0.1) p.bobPhase += dt * (speed * 1.7);
-    const bobY = Math.sin(p.bobPhase) * 0.052 * Math.min(1, mag);
+    if (moved > 0.1) p.bobPhase += dt * (speed * 1.7);
+    const bobY = Math.sin(p.bobPhase) * 0.048 * Math.min(1, moved);
     camera.position.set(p.x, EYE_H + bobY, p.z);
     camera.rotation.order = 'YXZ';
     camera.rotation.y = p.yaw;
     camera.rotation.x = p.pitch;
     camera.rotation.z = imuRoll;
+
+    // Gentle Martian dust drift
+    if (state.dustField) {
+      const attr = state.dustField.points.geometry.attributes.position;
+      const arr = attr.array;
+      const wW = state.dustField.worldW;
+      for (let i = 0; i < arr.length; i += 3) {
+        arr[i] += dt * 0.32;
+        arr[i + 1] += Math.sin(state.elapsed * 0.9 + i) * dt * 0.05;
+        if (arr[i] > wW - CELL * 0.5) arr[i] = -CELL * 0.5;
+      }
+      attr.needsUpdate = true;
+    }
 
     // Weapon animation & firing
     if (p.fireCd > 0) p.fireCd = Math.max(0, p.fireCd - dt);
@@ -2548,8 +2802,8 @@ html, body {
     p.swapAnim = Math.max(0, p.swapAnim - dt * 2.4);
     muzzleLight.intensity = Math.max(0, muzzleLight.intensity - dt * 32);
 
-    const swayX = Math.cos(p.bobPhase * 0.5) * 0.016 * Math.min(1, mag);
-    const swayY = Math.abs(Math.sin(p.bobPhase * 0.5)) * -0.018 * Math.min(1, mag);
+    const swayX = Math.cos(p.bobPhase * 0.5) * 0.016 * Math.min(1, moved);
+    const swayY = Math.abs(Math.sin(p.bobPhase * 0.5)) * -0.018 * Math.min(1, moved);
     weaponRig.position.set(swayX, swayY - p.swapAnim * 0.45, p.recoil * 0.13);
     weaponRig.rotation.x = p.recoil * 0.16;
     if (weaponMeshes.rotary.visible && Input.isFireHeld({ mouseLeft: mouseDown, touchFire: touchState.fire })) {
@@ -2573,19 +2827,32 @@ html, body {
       }
       if (d.state === 'closed' && Math.hypot(d.x - p.x, d.z - p.z) < 3.2) {
         promptText = d.lock
-          ? (p.keys[d.lock] ? `Press [Space] / USE to Unlock ${d.lock.toUpperCase()} Door` : `Locked — Needs ${d.lock.toUpperCase()} Keycard`)
+          ? (p.keys[d.lock] ? `Press [Space] / USE to Unlock ${d.lock.toUpperCase()} Airlock` : `Locked — Needs ${d.lock.toUpperCase()} Keycard`)
           : 'Press [Space] / USE to Open Blast Door';
       }
     }
 
-    // Exit portal
+    // Intel & Encrypted Spy Terminals
+    for (const term of state.terminals) {
+      term.ring.rotation.y += dt * 1.6;
+      term.ring.rotation.x = Math.sin(state.elapsed * 2.0 + term.x) * 0.3;
+      if (Math.hypot(term.x - p.x, term.z - p.z) < 2.9) {
+        promptText = term.isHidden
+          ? (term.read ? 'Press [Space] / USE to Re-read Encrypted Spy Node' : 'Press [Space] / USE to Decrypt Hidden Spy Node')
+          : (term.read ? 'Press [Space] / USE to Re-read Station Log' : 'Press [Space] / USE to Read Intel Terminal');
+      }
+    }
+
+    // Exit Relay Spire
     if (state.exitPortal) {
       state.exitPortal.mesh.rotation.y += dt * 0.9;
       state.exitPortal.inner.rotation.z -= dt * 2.2;
       const warlordAlive = state.enemies.some(e => e.alive && e.def.id === 'warlord');
-      state.exitPortal.core.material.color.setHex(warlordAlive ? 0xef4444 : 0x38bdf8);
+      state.exitPortal.core.material.color.setHex(warlordAlive ? 0xef4444 : 0x2dd4bf);
       if (Math.hypot(state.exitPortal.x - p.x, state.exitPortal.z - p.z) < 3.0) {
-        promptText = warlordAlive ? 'Portal Sealed — Defeat The Warlord!' : 'Press [Space] / USE to Activate Extraction Portal';
+        promptText = warlordAlive
+          ? 'Launch Core Sealed — Defeat The Warden Frame!'
+          : 'Press [Space] / USE to Access Sector Relay Protocol';
       }
     }
     const promptEl = document.getElementById('interact-prompt');
@@ -2786,10 +3053,6 @@ html, body {
       state.hitMarkerTimer -= dt;
       document.getElementById('crosshair').classList.toggle('hit', state.hitMarkerTimer > 0);
     }
-    if (state.introTimer > 0) {
-      state.introTimer -= dt;
-      if (state.introTimer <= 0) document.getElementById('intro-banner').classList.add('hidden');
-    }
 
     drawMinimap();
   }
@@ -2802,7 +3065,7 @@ html, body {
   function drawMinimap() {
     if (!state.showMinimap) return;
     const w = mmCanvas.width, h = mmCanvas.height;
-    mmCtx.fillStyle = '#060b14';
+    mmCtx.fillStyle = '#120a08';
     mmCtx.fillRect(0, 0, w, h);
 
     const cellPx = Math.min(w / state.gridW, h / state.gridH);
@@ -2813,18 +3076,28 @@ html, body {
       for (let x = 0; x < state.gridW; x++) {
         const c = state.grid[z][x];
         if (c === 1) {
-          mmCtx.fillStyle = '#273549';
+          mmCtx.fillStyle = '#472c24';
           mmCtx.fillRect(ox + x * cellPx, oz + z * cellPx, cellPx - 0.5, cellPx - 0.5);
         } else if (c === 2) {
-          mmCtx.fillStyle = '#38bdf8';
+          mmCtx.fillStyle = '#e86a33';
           mmCtx.fillRect(ox + x * cellPx, oz + z * cellPx, cellPx - 0.5, cellPx - 0.5);
         }
       }
     }
+    for (const term of state.terminals) {
+      const tx = ox + (term.x / CELL + 0.5) * cellPx;
+      const tz = oz + (term.z / CELL + 0.5) * cellPx;
+      mmCtx.fillStyle = term.isHidden ? '#2dd4bf' : '#f59e0b';
+      mmCtx.save();
+      mmCtx.translate(tx, tz);
+      if (term.isHidden) mmCtx.rotate(Math.PI / 4);
+      mmCtx.fillRect(-2.6, -2.6, 5.2, 5.2);
+      mmCtx.restore();
+    }
     if (state.exitPortal) {
-      mmCtx.fillStyle = '#38bdf8';
+      mmCtx.fillStyle = '#2dd4bf';
       mmCtx.beginPath();
-      mmCtx.arc(ox + (state.exitPortal.x / CELL + 0.5) * cellPx, oz + (state.exitPortal.z / CELL + 0.5) * cellPx, 3.5, 0, Math.PI * 2);
+      mmCtx.arc(ox + (state.exitPortal.x / CELL + 0.5) * cellPx, oz + (state.exitPortal.z / CELL + 0.5) * cellPx, 3.6, 0, Math.PI * 2);
       mmCtx.fill();
     }
     for (const pk of state.pickups) {
@@ -2843,13 +3116,13 @@ html, body {
     }
     const px = ox + (state.player.x / CELL + 0.5) * cellPx;
     const pz = oz + (state.player.z / CELL + 0.5) * cellPx;
-    mmCtx.strokeStyle = 'rgba(56,189,248,0.75)';
+    mmCtx.strokeStyle = 'rgba(245,158,11,0.85)';
     mmCtx.lineWidth = 1.5;
     mmCtx.beginPath();
     mmCtx.moveTo(px, pz);
     mmCtx.lineTo(px - Math.sin(state.player.yaw) * 11, pz - Math.cos(state.player.yaw) * 11);
     mmCtx.stroke();
-    mmCtx.fillStyle = '#ffffff';
+    mmCtx.fillStyle = '#fff7ed';
     mmCtx.beginPath(); mmCtx.arc(px, pz, 3, 0, Math.PI * 2); mmCtx.fill();
   }
 
@@ -2870,7 +3143,7 @@ html, body {
     t.textContent = msg;
     t.classList.add('show');
     clearTimeout(toastTimeout);
-    toastTimeout = setTimeout(() => t.classList.remove('show'), 2800);
+    toastTimeout = setTimeout(() => t.classList.remove('show'), 3200);
   }
 
   function flashScreen(rgba) {
@@ -2880,11 +3153,43 @@ html, body {
     setTimeout(() => { el.style.opacity = '0'; }, 140);
   }
 
-  function showIntroBanner(def) {
+  function renderIntroStoryPage() {
+    const pages = state.introPages;
+    const idx = Math.max(0, Math.min(state.introIndex, pages.length - 1));
+    document.getElementById('intro-desc').textContent = pages[idx] || '';
+    document.getElementById('intro-progress').textContent = `BRIEFING ${idx + 1} / ${pages.length}`;
+    document.getElementById('intro-tap-cue').textContent =
+      idx < pages.length - 1 ? 'TAP ANYWHERE FOR NEXT ›' : 'TAP ANYWHERE TO CLEAR & BEGIN';
+  }
+
+  function openIntroStory(def) {
+    state.introPages = (Array.isArray(def.briefing) && def.briefing.length) ? def.briefing.slice() : [def.intro];
+    state.introIndex = 0;
+    state.introOpen = true;
     document.getElementById('intro-sub').textContent = def.sub;
     document.getElementById('intro-title').textContent = def.name.toUpperCase();
-    document.getElementById('intro-desc').textContent = def.intro;
+    renderIntroStoryPage();
     document.getElementById('intro-banner').classList.remove('hidden');
+  }
+
+  function closeIntroStory() {
+    if (!state.introOpen) return;
+    state.introOpen = false;
+    document.getElementById('intro-banner').classList.add('hidden');
+    if (state.mode === 'playing' && renderer.domElement.requestPointerLock && !state.showTouch && !state.imuActive) {
+      try { renderer.domElement.requestPointerLock(); } catch (e) {}
+    }
+  }
+
+  function advanceIntroStory() {
+    if (!state.introOpen) return;
+    SFX.vibrate(8);
+    if (state.introIndex < state.introPages.length - 1) {
+      state.introIndex++;
+      renderIntroStoryPage();
+    } else {
+      closeIntroStory();
+    }
   }
 
   function updateHUD() {
@@ -2896,8 +3201,11 @@ html, body {
     document.getElementById('ar-fill').style.width = Math.max(0, Math.min(100, p.armor)) + '%';
     document.getElementById('weapon-name').textContent = w.name;
     document.getElementById('ammo-count').textContent = w.ammo ? p.ammo[w.ammo] : 'INF';
-    document.getElementById('hud-level').textContent = `LVL ${state.levelIdx + 1}/${LEVELS.length}`;
-    document.getElementById('hud-kills').textContent = `KILLS ${state.kills}/${state.totalEnemies}`;
+    document.getElementById('hud-level').textContent = `SECTOR ${state.levelIdx + 1}/${LEVELS.length}`;
+    document.getElementById('hud-kills').textContent = `HOSTILES ${state.kills}/${state.totalEnemies}`;
+    const readCount = state.terminals.filter(t => t.read).length;
+    const intelEl = document.getElementById('hud-intel');
+    if (intelEl) intelEl.textContent = `INTEL ${readCount}/${state.terminals.length}`;
 
     document.getElementById('key-red').classList.toggle('has', p.keys.red);
     document.getElementById('key-blue').classList.toggle('has', p.keys.blue);
@@ -2915,9 +3223,158 @@ html, body {
   }
 
   function hideAllScreens() {
-    ['screen-title', 'screen-settings', 'screen-controls', 'screen-pause', 'screen-result', 'screen-stats', 'screen-about', 'screen-motion-denied'].forEach(id => {
-      document.getElementById(id).classList.add('hidden');
+    ['screen-title', 'screen-settings', 'screen-controls', 'screen-pause', 'screen-result', 'screen-stats', 'screen-about', 'screen-motion-denied', 'screen-intel', 'screen-dilemma', 'intro-banner'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.classList.add('hidden');
     });
+    state.introOpen = false;
+  }
+
+  function suspendForOverlay(nextMode) {
+    state.mode = nextMode;
+    mouseDown = false;
+    rightDown = false;
+    moveHold = 0;
+    touchState.fire = false;
+    state.imu.stop();
+    if (document.pointerLockElement && document.exitPointerLock) {
+      try { document.exitPointerLock(); } catch (e) {}
+    }
+    syncMobileControlLayout();
+  }
+
+  function renderIntelPage() {
+    const pages = state.intelPages;
+    const idx = Math.max(0, Math.min(state.intelIndex, pages.length - 1));
+    const isLast = idx >= pages.length - 1;
+    const bodyEl = document.getElementById('intel-body');
+    bodyEl.textContent = '';
+    const p = document.createElement('p');
+    p.textContent = pages[idx] || '';
+    bodyEl.appendChild(p);
+
+    const progEl = document.getElementById('intel-progress');
+    if (progEl) progEl.textContent = `ENTRY ${idx + 1} / ${pages.length}`;
+
+    const unlockEl = document.getElementById('intel-unlock');
+    if (isLast && state.intelUnlockLabel) {
+      unlockEl.textContent = state.intelUnlockLabel;
+      unlockEl.classList.remove('hidden');
+    } else {
+      unlockEl.classList.add('hidden');
+    }
+
+    const btn = document.getElementById('btn-close-intel');
+    if (btn) {
+      btn.textContent = isLast ? 'TAP TO CLEAR & RESUME' : `NEXT ENTRY (${idx + 1}/${pages.length}) ›`;
+    }
+  }
+
+  function openIntelModal(term) {
+    SFX.play(term.isHidden ? 'key' : 'pickup');
+    term.read = true;
+    if (term.isHidden) {
+      state.story.foundHiddenKeys[state.levelIdx] = true;
+    }
+    updateHUD();
+    suspendForOverlay('intel');
+    document.getElementById('intel-code').textContent = term.entry.code;
+    document.getElementById('intel-title').textContent = term.entry.title;
+    document.getElementById('intel-sender').textContent = term.entry.sender;
+    document.getElementById('intel-status').textContent = term.isHidden ? 'OVERRIDE KEY RECOVERED' : 'LOG DECRYPTED';
+    state.intelPages = Array.isArray(term.entry.body) && term.entry.body.length ? term.entry.body.slice() : [''];
+    state.intelIndex = 0;
+    state.intelUnlockLabel = term.entry.unlockLabel || '';
+    renderIntelPage();
+    document.getElementById('screen-intel').classList.remove('hidden');
+  }
+
+  function advanceIntelModal() {
+    if (state.mode !== 'intel') return;
+    SFX.vibrate(8);
+    if (state.intelIndex < state.intelPages.length - 1) {
+      state.intelIndex++;
+      renderIntelPage();
+    } else {
+      closeIntelModal();
+    }
+  }
+
+  function closeIntelModal() {
+    if (state.mode !== 'intel') return;
+    hideAllScreens();
+    state.mode = 'playing';
+    syncMobileControlLayout();
+    if (renderer.domElement.requestPointerLock && !state.showTouch && !state.imuActive) {
+      try { renderer.domElement.requestPointerLock(); } catch (e) {}
+    }
+  }
+
+  function openDilemmaModal() {
+    const def = LEVELS[state.levelIdx];
+    const d = def.dilemma;
+    suspendForOverlay('dilemma');
+    document.getElementById('dil-kicker').textContent = d.kicker;
+    document.getElementById('dil-title').textContent = d.title;
+    document.getElementById('dil-brief').textContent = d.briefing;
+
+    document.getElementById('ch-a-tag').textContent = d.optionA.tag;
+    document.getElementById('ch-a-title').textContent = d.optionA.title;
+    document.getElementById('ch-a-desc').textContent = d.optionA.desc;
+    document.getElementById('ch-a-reward').textContent = d.optionA.rewardText;
+
+    document.getElementById('ch-b-tag').textContent = d.optionB.tag;
+    document.getElementById('ch-b-title').textContent = d.optionB.title;
+    document.getElementById('ch-b-desc').textContent = d.optionB.desc;
+    document.getElementById('ch-b-reward').textContent = d.optionB.rewardText;
+
+    const unlocked = Mars.canUnlockHiddenWay(state.levelIdx, state.story.foundHiddenKeys);
+    const btnC = document.getElementById('btn-choice-c');
+    const lockedC = document.getElementById('choice-c-locked');
+    if (unlocked) {
+      document.getElementById('ch-c-tag').textContent = d.optionC.tag;
+      document.getElementById('ch-c-title').textContent = d.optionC.title;
+      document.getElementById('ch-c-desc').textContent = d.optionC.desc;
+      document.getElementById('ch-c-reward').textContent = d.optionC.rewardText;
+      btnC.classList.remove('hidden');
+      lockedC.classList.add('hidden');
+    } else {
+      document.getElementById('ch-c-hint').textContent = d.hiddenHint;
+      btnC.classList.add('hidden');
+      lockedC.classList.remove('hidden');
+    }
+    document.getElementById('screen-dilemma').classList.remove('hidden');
+  }
+
+  function closeDilemmaModal() {
+    if (state.mode !== 'dilemma') return;
+    hideAllScreens();
+    state.mode = 'playing';
+    syncMobileControlLayout();
+    if (renderer.domElement.requestPointerLock && !state.showTouch && !state.imuActive) {
+      try { renderer.domElement.requestPointerLock(); } catch (e) {}
+    }
+  }
+
+  function resolveDilemma(choiceId) {
+    if (state.mode !== 'dilemma') return;
+    const def = LEVELS[state.levelIdx];
+    const opt = choiceId === 'C' ? def.dilemma.optionC : (choiceId === 'B' ? def.dilemma.optionB : def.dilemma.optionA);
+    const eff = opt.effect || {};
+    if (eff.hp) state.player.hp = Math.min(100, Math.max(state.player.hp, eff.hp));
+    if (eff.armor) state.player.armor = Math.min(100, state.player.armor + eff.armor);
+    if (eff.bullets) state.player.ammo.bullets = Math.min(MAX_AMMO.bullets, state.player.ammo.bullets + eff.bullets);
+    if (eff.rockets) state.player.ammo.rockets = Math.min(MAX_AMMO.rockets, state.player.ammo.rockets + eff.rockets);
+
+    state.story.decisions[state.levelIdx] = {
+      sector: def.name,
+      choice: choiceId,
+      title: opt.title,
+      tag: opt.tag
+    };
+    hideAllScreens();
+    SFX.play('key');
+    showResult(true, state.levelIdx >= LEVELS.length - 1, opt);
   }
 
   function formatPlayTime(seconds) {
@@ -2976,17 +3433,15 @@ html, body {
         state.imu.beginAutoCal();
         showCalHint();
         setTimeout(() => {
-          if (state.mode === 'playing' && state.imuActive) {
-            showToast('Push away and stop to go forward. Pull in and stop to go back.');
+          if (state.mode === 'playing' && state.imuActive && !state.introOpen) {
+            showToast('Push forward to burst ahead and glide; pull back to slow or step back.');
           }
         }, 1600);
       }
     } else {
       setImuActive(false);
-      if (renderer.domElement.requestPointerLock && !state.showTouch) {
-        try { renderer.domElement.requestPointerLock(); } catch (e) {}
-      }
     }
+    openIntroStory(LEVELS[levelIdx]);
   }
 
   async function deployFromTitle() {
@@ -3024,16 +3479,7 @@ html, body {
 
   function pauseGame() {
     if (state.mode !== 'playing') return;
-    state.mode = 'paused';
-    mouseDown = false;
-    rightDown = false;
-    moveHold = 0;
-    touchState.fire = false;
-    state.imu.stop();
-    if (document.pointerLockElement && document.exitPointerLock) {
-      try { document.exitPointerLock(); } catch (e) {}
-    }
-    syncMobileControlLayout();
+    suspendForOverlay('paused');
     document.getElementById('pause-level-name').textContent = LEVELS[state.levelIdx].name.toUpperCase();
     document.getElementById('screen-pause').classList.remove('hidden');
   }
@@ -3048,20 +3494,13 @@ html, body {
     }
   }
 
-  function showResult(won, campaignDone) {
+  function showResult(won, campaignDone, chosenOpt) {
     const summary = commitRun(!!won, !won);
-    state.mode = 'result';
-    mouseDown = false;
-    touchState.fire = false;
-    state.imu.stop();
-    if (document.pointerLockElement && document.exitPointerLock) {
-      try { document.exitPointerLock(); } catch (e) {}
-    }
+    suspendForOverlay('result');
     document.getElementById('hud').classList.add('hidden');
     document.getElementById('crosshair').classList.add('hidden');
     document.getElementById('boss-bar-wrap').classList.add('hidden');
     document.getElementById('interact-prompt').classList.add('hidden');
-    syncMobileControlLayout();
 
     const mins = Math.floor(state.elapsed / 60);
     const secs = String(Math.floor(state.elapsed % 60)).padStart(2, '0');
@@ -3079,23 +3518,39 @@ html, body {
     else if (won && best != null) note.textContent = 'Best time on this difficulty is ' + formatPlayTime(best) + '.';
     else note.textContent = '';
 
+    const debriefEl = document.getElementById('res-debrief');
+    debriefEl.textContent = '';
+    debriefEl.classList.add('hidden');
+
     const pBtn = document.getElementById('btn-res-primary');
     if (won && campaignDone) {
-      document.getElementById('res-kicker').textContent = 'CAMPAIGN VICTORY';
-      document.getElementById('res-title').textContent = 'BRIMSTONE CORE CONQUERED';
-      document.getElementById('res-sub').textContent = 'All 5 sectors cleared and The Warlord has been neutralized.';
-      pBtn.textContent = 'PLAY CAMPAIGN AGAIN';
+      const ending = Mars.resolveCampaignEnding(state.story.decisions);
+      document.getElementById('res-kicker').textContent = ending.kicker;
+      document.getElementById('res-title').textContent = ending.title;
+      document.getElementById('res-sub').textContent = ending.epilogue;
+      const recorded = state.story.decisions.filter(Boolean);
+      if (recorded.length > 0) {
+        recorded.forEach((dec, idx) => {
+          const row = document.createElement('div');
+          const cls = dec.choice === 'C' ? ' class="third"' : '';
+          row.innerHTML = `<b${cls}>0${idx + 1}. ${dec.sector}:</b> ${dec.title} (${dec.tag})`;
+          debriefEl.appendChild(row);
+        });
+        debriefEl.classList.remove('hidden');
+      }
+      pBtn.textContent = 'INVESTIGATE ARES-9 AGAIN';
       pBtn.onclick = () => startMission(0, false, state.imuActive);
     } else if (won) {
-      document.getElementById('res-kicker').textContent = 'SECTOR CLEARED';
-      document.getElementById('res-title').textContent = LEVELS[state.levelIdx].name.toUpperCase() + ' COMPLETE';
-      document.getElementById('res-sub').textContent = `Next up: ${LEVELS[state.levelIdx + 1].name}. Your weapons and ammo carry over.`;
-      pBtn.textContent = 'NEXT SECTOR';
+      document.getElementById('res-kicker').textContent = chosenOpt && chosenOpt.id === 'C' ? 'HIDDEN THIRD WAY EXECUTED' : 'SECTOR PROTOCOL LOCKED';
+      document.getElementById('res-title').textContent = LEVELS[state.levelIdx].name.toUpperCase() + ' CLEARED';
+      const decisionLine = chosenOpt ? `Decision: ${chosenOpt.title}. ${chosenOpt.rewardText}. ` : '';
+      document.getElementById('res-sub').textContent = `${decisionLine}Next sector: ${LEVELS[state.levelIdx + 1].name}.`;
+      pBtn.textContent = 'PROCEED TO NEXT SECTOR';
       pBtn.onclick = () => startMission(state.levelIdx + 1, true, state.imuActive);
     } else {
-      document.getElementById('res-kicker').textContent = 'MISSION FAILED';
-      document.getElementById('res-title').textContent = 'OPERATIVE DOWN';
-      document.getElementById('res-sub').textContent = 'Regroup and re-deploy into the sector.';
+      document.getElementById('res-kicker').textContent = 'SIGNAL LOST';
+      document.getElementById('res-title').textContent = 'INVESTIGATOR DOWN';
+      document.getElementById('res-sub').textContent = 'Ares-9 remains silent. Regroup and re-deploy into the sector.';
       pBtn.textContent = 'RETRY SECTOR';
       pBtn.onclick = () => startMission(state.levelIdx, false, state.imuActive);
     }
@@ -3303,10 +3758,32 @@ html, body {
     if (helpReturn === 'pause') document.getElementById('screen-pause').classList.remove('hidden');
     else document.getElementById('screen-title').classList.remove('hidden');
   });
+  document.getElementById('intro-banner').addEventListener('click', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    advanceIntroStory();
+  });
+  document.getElementById('screen-intel').addEventListener('click', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    advanceIntelModal();
+  });
+  document.getElementById('btn-close-intel').addEventListener('click', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    advanceIntelModal();
+  });
+  document.getElementById('btn-dilemma-back').addEventListener('click', closeDilemmaModal);
+  document.getElementById('btn-choice-a').addEventListener('click', () => resolveDilemma('A'));
+  document.getElementById('btn-choice-b').addEventListener('click', () => resolveDilemma('B'));
+  document.getElementById('btn-choice-c').addEventListener('click', () => resolveDilemma('C'));
+
   document.getElementById('btn-close-settings').addEventListener('click', () => {
     state.quality = document.getElementById('opt-quality').value;
     const tuneNum = (id, fallback) => {
-      const v = parseFloat(document.getElementById(id).value);
+      const el = document.getElementById(id);
+      if (!el) return fallback;
+      const v = parseFloat(el.value);
       return Number.isFinite(v) ? v : fallback;
     };
     state.joltSensitivity = tuneNum('opt-jolt', TUNE.joltSensitivity);
@@ -3332,7 +3809,7 @@ html, body {
 
     camera.fov = state.fov;
     camera.updateProjectionMatrix();
-    const pr = state.quality === 'ultra' ? Math.min(window.devicePixelRatio || 1, 2) : state.quality === 'high' ? Math.min(window.devicePixelRatio || 1, 1.5) : 1;
+    const pr = isSoftwareGl ? 1 : (state.quality === 'ultra' ? Math.min(window.devicePixelRatio || 1, 2) : state.quality === 'high' ? Math.min(window.devicePixelRatio || 1, 1.5) : 1);
     renderer.setPixelRatio(pr);
     document.getElementById('btn-mute').textContent = SFX.isEnabled() ? 'SFX: ON' : 'SFX: OFF';
     persistSettings();
@@ -3484,13 +3961,14 @@ html, body {
   function bindRangeLabel(inputId, labelId, format) {
     const el = document.getElementById(inputId);
     const lbl = document.getElementById(labelId);
+    if (!el || !lbl) return;
     const sync = () => { lbl.textContent = format(parseFloat(el.value)); };
     el.addEventListener('input', sync);
     sync();
   }
   bindRangeLabel('opt-jolt', 'lbl-jolt', v => `Jolt sensitivity (${v.toFixed(1)})`);
-  bindRangeLabel('opt-max-speed', 'lbl-max-speed', v => `Max speed (${v.toFixed(2)}× walk)`);
-  bindRangeLabel('opt-glide', 'lbl-glide', v => `Glide time (${v.toFixed(1)} s)`);
+  bindRangeLabel('opt-max-speed', 'lbl-max-speed', v => `Max glide speed (${v.toFixed(2)}× walk)`);
+  bindRangeLabel('opt-glide', 'lbl-glide', v => `Glide duration (${v.toFixed(1)}s)`);
   bindRangeLabel('opt-turn', 'lbl-turn', v => `Turn gain (${v.toFixed(1)}×)`);
   bindRangeLabel('opt-aim', 'lbl-aim', v => `Aim gain (${v.toFixed(1)})`);
   const verEl = document.getElementById('game-version');

@@ -1,5 +1,5 @@
 {
   "name": "Zoran's Shooter: Modern Edition",
-  "description": "A WebGL 3D first-person shooter for phone and desktop featuring five sectors, PBR enemies, dynamic lighting, and phone motion controls.",
+  "description": "A 3-level WebGL 3D sci-fi mystery FPS set on Mars Outpost Ares-9, featuring espionage intel logs, moral dilemmas with a hidden third way, PBR visuals, and glide phone motion controls.",
   "requestFramePermissions": []
 }

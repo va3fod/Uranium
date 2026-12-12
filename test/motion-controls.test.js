@@ -332,19 +332,20 @@ test('trace: a push coasts forward and stops, and its stop phase does not go bac
   near(motions[motions.length - 1].velF, 0, 0.05);
 });
 
-test('trace: a pull produces backward speed', () => {
+test('trace: a pull produces backward speed and glides back to zero', () => {
   const ctl = makeController();
   const up = { x: 0, y: G, z: 0 };
   const frames = [].concat(
     restFrames(up, 0.45, 0),
     accelFrames(up, 10, 0.12, 0.45),
     accelFrames(up, -10, 0.12, 0.57),
-    restFrames(up, 0.3, 0.69)
+    restFrames(up, 2.2, 0.69)
   );
   const motions = play(ctl, frames);
   let lowest = 0;
   for (const m of motions) if (m.velF < lowest) lowest = m.velF;
   assert.ok(lowest < -0.4, `expected backward speed, got ${lowest}`);
+  near(motions[motions.length - 1].velF, 0, 0.05);
 });
 
 test('trace: a harder push reaches a higher speed than a softer one', () => {
@@ -832,11 +833,13 @@ test('on-screen move buttons default off and a saved choice is kept', () => {
   assert.equal(Z.migrateSettings({ settingsVersion: 2, invertPitch: true }).showMoveButtons, false);
 });
 
-test('shipped page is V3.1, phone motion only, and the motion panel starts collapsed', () => {
+test('shipped page is V3.2 (Mars Outpost Ares-9), phone motion only, and the motion panel starts collapsed', () => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   assert.match(html, /motion-controls\.js/);
+  assert.match(html, /mars-campaign\.js/);
   assert.match(html, /stats-store\.js/);
-  assert.match(html, /V3\.1/);
+  assert.match(html, /V3\.2/);
+  assert.equal(html.includes('V3.1'), false);
   assert.equal(html.includes('V3.0'), false);
   assert.equal(html.includes('V2.9'), false);
   assert.equal(html.includes('V2.8'), false);
@@ -866,13 +869,24 @@ test('shipped page is V3.1, phone motion only, and the motion panel starts colla
   assert.match(html, /id="opt-invert-pitch"/);
   assert.match(html, /id="sensor-debug"/);
   assert.match(html, /value="1\.75"/);
+  assert.match(html, /id="opt-glide"/);
   assert.match(html, /value="2\.5"/);
   assert.match(html, /max="4"/);
   assert.match(html, /mag > 2\.2/);
   assert.match(html, /migrateSettings/);
+  assert.match(html, /id="intro-tap-cue"/);
+  assert.match(html, /id="intel-progress"/);
+  assert.match(html, /id="screen-intel"/);
+  assert.match(html, /id="screen-dilemma"/);
+  assert.match(html, /id="btn-choice-c"/);
+  assert.match(html, /id="hud-intel"/);
+  assert.match(html, /id="res-debrief"/);
+  assert.match(html, /Ares-9: Mars Mission/);
+  assert.equal(/zoran's shooter/i.test(html), false);
+  assert.equal(/brimstone outpost/i.test(html), false);
   const motion = fs.readFileSync(path.join(__dirname, '..', 'motion-controls.js'), 'utf8');
   assert.match(motion, /zoran-shooter-settings/);
-  assert.match(motion, /VERSION = '3\.1'/);
+  assert.match(motion, /VERSION = '3\.2'/);
   assert.match(html, /desktop-input\.js/);
   assert.match(html, /id="opt-move-buttons"/);
   assert.match(html, /id="move-pad"/);

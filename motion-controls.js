@@ -40,7 +40,7 @@
   'use strict';
 
   const GRAVITY = 9.80665;
-  const VERSION = '3.1';
+  const VERSION = '3.2';
   const SETTINGS_VERSION = 2;
   const SETTINGS_KEY = 'zoran-shooter-settings';
   /* What V2.7 stored, when it stored anything. Used only to recognize
@@ -437,15 +437,16 @@
   }
 
   /**
-   * Kinetic friction. `impulse` is added first, then speed bleeds off so that
-   * a push at maxSpeed stops in glideTime seconds. Slower speeds stop sooner.
-   * The result never coasts past zero into the other direction on its own.
+   * Forward/backward jolt inertia with linear deceleration to rest.
+   * A harder jolt yields a higher initial speed (clamped to [-maxSpeed, maxSpeed]),
+   * then decays smoothly back to 0 over glideTime without ever reversing sign.
    */
   function integrateInertia(velocity, impulse, dt, opts) {
-    const maxSpeed = Math.max(0.05, opts.maxSpeed);
-    const glideTime = Math.max(0.05, opts.glideTime);
-    let v = clamp((finite(velocity) ? velocity : 0) + (finite(impulse) ? impulse : 0), -maxSpeed, maxSpeed);
+    const o = opts || {};
+    const maxSpeed = Math.max(0.05, finite(o.maxSpeed) ? o.maxSpeed : DEFAULT_TUNING.maxSpeed);
+    const glideTime = Math.max(0.05, finite(o.glideTime) ? o.glideTime : DEFAULT_TUNING.glideTime);
     const stepDt = dt > 0 ? dt : 0;
+    let v = clamp((finite(velocity) ? velocity : 0) + (finite(impulse) ? impulse : 0), -maxSpeed, maxSpeed);
     const drop = (maxSpeed / glideTime) * stepDt;
     if (Math.abs(v) <= drop) return 0;
     return v - Math.sign(v) * drop;

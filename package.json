@@ -1,14 +1,14 @@
 {
   "name": "zoran-shooter-modern",
-  "version": "3.1.0",
+  "version": "3.2.0",
   "private": true,
-  "description": "Zoran's Shooter: Modern Edition — WebGL 3D first-person shooter for phone and desktop",
+  "description": "Ares-9: Mars Mission — 3-sector Mars Outpost WebGL 3D mystery FPS for phone and desktop",
   "scripts": {
     "dev": "node server.js",
     "start": "node server.js",
-    "build": "node -c server.js && node -c motion-controls.js && node -c desktop-input.js && node -c stats-store.js",
-    "lint": "node -c server.js && node -c motion-controls.js && node -c desktop-input.js && node -c stats-store.js",
-    "test": "node --test test/motion-controls.test.js test/sensor-trace.test.js test/desktop-input.test.js test/stats-store.test.js"
+    "build": "node -c server.js && node -c motion-controls.js && node -c desktop-input.js && node -c stats-store.js && node -c mars-campaign.js",
+    "lint": "node -c server.js && node -c motion-controls.js && node -c desktop-input.js && node -c stats-store.js && node -c mars-campaign.js",
+    "test": "node --test test/motion-controls.test.js test/sensor-trace.test.js test/desktop-input.test.js test/stats-store.test.js test/mars-campaign.test.js"
   },
   "dependencies": {
     "express": "^5.3.0"
